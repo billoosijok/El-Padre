@@ -8,7 +8,8 @@ El Padre est un restaurant bistro bar chaleureux sur les barques en plein centre
 - [Home](https://elpadre-narbonne.fr/)
 - [Menu](https://elpadre-narbonne.fr/menu)
 - [Drinks](https://elpadre-narbonne.fr/boissons)
-- [Privatisation](https://elpadre-narbonne.fr/privatisation)
+- [Christmas Menu](https://elpadre-narbonne.fr/noel)
+- [New Year Menu](https://elpadre-narbonne.fr/nouvel-an)
 
 ## Tech Stack
 - React

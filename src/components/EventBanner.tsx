@@ -4,27 +4,29 @@ import { useReservation } from "@/context/ReservationContext";
 import { Button } from "@heroui/button";
 import { CloseIcon } from "./icons";
 import { motion, AnimatePresence } from "framer-motion";
-import { eventBannerConfig } from "@/config/eventBanner";
+import { useNavigate } from "react-router-dom";
+import { EventBannerConfig, getActiveEvent } from "@/config/eventBanner";
 
 interface EventBannerProps {
   onHeightChange: (height: number) => void;
 }
 
 export const EventBanner = ({ onHeightChange }: EventBannerProps) => {
-  const { goodLabel } = useI18n();
+  const { goodLabel, getLocalizedPath } = useI18n();
+  const navigate = useNavigate();
   const { openReservation } = useReservation();
-  const [isVisible, setIsVisible] = useState(false);
+  const [event, setEvent] = useState<EventBannerConfig | null>(null);
+  const isVisible = event !== null;
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const checkVisibility = () => {
-      const isDismissed = sessionStorage.getItem("fathers_day_banner_dismissed") === "true";
-      const now = new Date();
-      const expiry = new Date(eventBannerConfig.expiryDate);
-      const isExpired = now > expiry;
-      const active = eventBannerConfig.isActive && !isExpired && !isDismissed;
-      
-      setIsVisible(active);
+      const current = getActiveEvent();
+      const isDismissed =
+        current && sessionStorage.getItem(`${current.id}_banner_dismissed`) === "true";
+      const active = current && !isDismissed ? current : null;
+
+      setEvent(active);
       if (!active) {
         onHeightChange(0);
       }
@@ -32,7 +34,7 @@ export const EventBanner = ({ onHeightChange }: EventBannerProps) => {
 
     checkVisibility();
     
-    // Check every minute in case the event expires while the user is on the site
+    // Check every minute in case the event changes while the user is on the site
     const interval = setInterval(checkVisibility, 60000);
     return () => clearInterval(interval);
   }, [onHeightChange]);
@@ -59,14 +61,22 @@ export const EventBanner = ({ onHeightChange }: EventBannerProps) => {
   }, [isVisible, onHeightChange]);
 
   const handleDismiss = () => {
-    sessionStorage.setItem("fathers_day_banner_dismissed", "true");
-    setIsVisible(false);
+    if (event) sessionStorage.setItem(`${event.id}_banner_dismissed`, "true");
+    setEvent(null);
     onHeightChange(0);
+  };
+
+  const handleCta = () => {
+    if (event?.href) {
+      navigate(getLocalizedPath(event.href));
+    } else {
+      openReservation();
+    }
   };
 
   return (
     <AnimatePresence>
-      {isVisible && (
+      {event && (
         <motion.div
           ref={containerRef}
           initial={{ opacity: 0, y: -50 }}
@@ -80,25 +90,21 @@ export const EventBanner = ({ onHeightChange }: EventBannerProps) => {
 
           {/* Left: decorative element to balance layout on desktop */}
           <div className="hidden md:flex items-center gap-2 text-[#c59d5f] text-[10px] font-bold uppercase tracking-[0.25em] pl-2 z-10">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#c59d5f] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#c59d5f]"></span>
-            </span>
             <span>Événement</span>
           </div>
 
           {/* Center: Main text & CTA Button */}
           <div className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 text-center z-10">
             <p className="text-xs md:text-sm font-semibold tracking-wide text-gray-100 max-w-2xl leading-relaxed">
-              {goodLabel(eventBannerConfig.textKey as any)}
+              {goodLabel(event.textKey as any)}
             </p>
             <Button
               size="sm"
-              onPress={openReservation}
+              onPress={handleCta}
               className="bg-[#c59d5f] hover:bg-white text-black font-extrabold rounded-none uppercase tracking-[0.15em] text-[10px] px-5 py-2 h-auto transition-all duration-300 hover:scale-105 shadow-md border border-transparent hover:border-black/10 shrink-0"
               variant="solid"
             >
-              {goodLabel(eventBannerConfig.ctaKey as any)}
+              {goodLabel(event.ctaKey as any)}
             </Button>
           </div>
 

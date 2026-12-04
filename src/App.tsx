@@ -14,11 +14,12 @@ import "@/config/landing";
 const Menu = lazy(() => import("./pages/menu/menu").then(module => ({ default: module.Menu })));
 const MenuBoissons = lazy(() => import("./pages/menu/boissons").then(module => ({ default: module.MenuBoissons })));
 const BrunchLanding = lazy(() => import("./pages/brunch").then(module => ({ default: module.BrunchLanding })));
-import { I18nProvider, SupportedLanguages, supported_languages } from "./hooks/useTranslations";
+const NoelPage = lazy(() => import("./pages/noel").then(module => ({ default: module.NoelPage })));
+const NouvelAnPage = lazy(() => import("./pages/nouvel-an").then(module => ({ default: module.NouvelAnPage })));
+import { I18nProvider, SupportedLanguages, supported_languages, useI18n } from "./hooks/useTranslations";
 import { ReservationProvider } from "@/context/ReservationContext";
 
 const IndexPage = lazy(() => import("@/pages/index"));
-const PrivatisationPage = lazy(() => import("@/pages/privatisation"));
 const ContactPage = lazy(() => import("@/pages/contact"));
 const MentionsLegalesPage = lazy(() => import("@/pages/mentions-legales"));
 const PolitiqueConfidentialitePage = lazy(() => import("@/pages/politique-de-confidentialite"));
@@ -48,6 +49,13 @@ const RedirectToVote = () => {
   return null;
 };
 
+// Privatisation is paused for now: send visitors to the localized home page.
+const RedirectToHome = () => {
+  const { getLocalizedPath } = useI18n();
+
+  return <Navigate replace to={getLocalizedPath("/")} />;
+};
+
 const RouteWrapper = () => {
   const { pathname } = useLocation();
 
@@ -64,7 +72,7 @@ const AppRoutes = () => {
       <Route element={<RouteWrapper />}>
         <Route index element={<IndexPage />} />
         <Route element={<MenuBoissons />} path="boissons/*" />
-        <Route element={<PrivatisationPage />} path="privatisation" />
+        <Route element={<RedirectToHome />} path="privatisation" />
         <Route element={<ReservationPage />} path="reservation" />
         <Route element={<ContactPage />} path="contact" />
         <Route element={<ReviewsPage />} path="reviews" />
@@ -72,6 +80,8 @@ const AppRoutes = () => {
         <Route element={<Navigate to="/menu" replace />} path="qr/carte" />
         <Route key={"menu"} element={<Menu />} path="menu/*" />
         <Route element={<BrunchLanding />} path="brunch/*" />
+        <Route element={<NoelPage />} path="noel" />
+        <Route element={<NouvelAnPage />} path="nouvel-an" />
         <Route element={<MentionsLegalesPage />} path="mentions-legales" />
         <Route element={<PolitiqueConfidentialitePage />} path="politique-de-confidentialite" />
         <Route element={<PolitiqueCookiesPage />} path="politique-de-cookies" />

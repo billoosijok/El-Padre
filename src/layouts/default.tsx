@@ -18,6 +18,7 @@ import {
 import { LanguageSelectorDropdown } from "@/components/LanguageSelector";
 import { MenuDropdown } from "@/components/MenuDropdown";
 import { EventBanner } from "@/components/EventBanner";
+import { getUpcomingEventLinks } from "@/config/eventBanner";
 
 export default function DefaultLayout({
   children,
@@ -37,6 +38,14 @@ export default function DefaultLayout({
   const { openReservation } = useReservation();
   const [bannerHeight, setBannerHeight] = useState(0);
   const isLight = theme === "light";
+  // Festive events that haven't ended take the highlighted nav slots; otherwise it's Brunch.
+  const eventLinks = getUpcomingEventLinks().map((event) => ({
+    href: event.href,
+    label: goodLabel(event.navLabelKey as any),
+  }));
+  const featuredNav = eventLinks.length
+    ? eventLinks.map((link) => ({ ...link, highlight: true }))
+    : [{ href: "/brunch", label: goodLabel("brunch"), highlight: false }];
   const isHeaderLight =
     isLight && (isScrolled || !homeTreatment || isMobileMenuOpen);
 
@@ -97,26 +106,18 @@ export default function DefaultLayout({
 
             <MenuDropdown theme={isHeaderLight ? "light" : "dark"} />
 
-            <a
-              href={getLocalizedPath("/brunch")}
-              className="hover:text-padre-primary transition-colors flex items-center gap-1.5"
-            >
-              <span>{goodLabel("brunch")}</span>
-              <span className="bg-red-600 text-white text-[8px] font-sans px-1.5 py-0.5 rounded-sm font-black uppercase tracking-wider relative flex items-center justify-center shadow-sm">
-                NEW
-                <span className="absolute -top-0.5 -right-0.5 flex h-1.5 w-1.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-600 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-600"></span>
-                </span>
-              </span>
-            </a>
-
-            <a
-              href={getLocalizedPath("/privatisation")}
-              className="hover:text-padre-primary transition-colors"
-            >
-              {goodLabel("privatisation")}
-            </a>
+            {featuredNav.map((item) => (
+              <a
+                key={item.href}
+                href={getLocalizedPath(item.href)}
+                className="hover:text-padre-primary transition-colors flex items-center gap-1.5"
+              >
+                <span>{item.label}</span>
+                {item.highlight && (
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-red-600 -mt-2" />
+                )}
+              </a>
+            ))}
 
             <a
               href={getLocalizedPath("/contact")}
@@ -226,6 +227,16 @@ export default function DefaultLayout({
                         >
                           {goodLabel("brunch")}
                         </a>
+                        {eventLinks.map((link) => (
+                          <a
+                            key={link.href}
+                            href={getLocalizedPath(link.href)}
+                            className="hover:text-padre-primary transition-colors text-base"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                          >
+                            {link.label}
+                          </a>
+                        ))}
                         <a
                           href={getLocalizedPath("/boissons#alcool")}
                           className="hover:text-padre-primary transition-colors text-base"
@@ -253,28 +264,19 @@ export default function DefaultLayout({
                 </AnimatePresence>
               </div>
 
-              <a
-                href={getLocalizedPath("/brunch")}
-                className="hover:text-padre-primary transition-colors flex items-center gap-2"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                <span>{goodLabel("brunch")}</span>
-                <span className="bg-red-600 text-white text-[10px] font-sans px-2 py-0.5 rounded-sm font-black uppercase tracking-wider relative flex items-center justify-center shadow-sm">
-                  NEW
-                  <span className="absolute -top-0.5 -right-0.5 flex h-1.5 w-1.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-600 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-600"></span>
-                  </span>
-                </span>
-              </a>
-
-              <a
-                href={getLocalizedPath("/privatisation")}
-                className="hover:text-padre-primary transition-colors"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                {goodLabel("privatisation")}
-              </a>
+              {featuredNav.map((item) => (
+                <a
+                  key={item.href}
+                  href={getLocalizedPath(item.href)}
+                  className="hover:text-padre-primary transition-colors flex items-center gap-2"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <span>{item.label}</span>
+                  {item.highlight && (
+                    <span aria-hidden="true" className="h-2 w-2 rounded-full bg-red-600 -mt-3" />
+                  )}
+                </a>
+              ))}
 
               <a
                 href={getLocalizedPath("/contact")}
@@ -410,14 +412,6 @@ export default function DefaultLayout({
               </li>
               <li>
                 <a
-                  href={getLocalizedPath("/privatisation")}
-                  className="hover:text-padre-primary transition-colors"
-                >
-                  {goodLabel("privatisation")}
-                </a>
-              </li>
-              <li>
-                <a
                   href={getLocalizedPath("/contact")}
                   className="hover:text-padre-primary transition-colors"
                 >
@@ -461,26 +455,6 @@ export default function DefaultLayout({
               <li>
                 <a href={getLocalizedPath("/boissons#vin")} className="hover:text-padre-primary transition-colors">
                   {goodLabel("univers_vins")}
-                </a>
-              </li>
-              <li>
-                <a href={getLocalizedPath("/privatisation")} className="hover:text-padre-primary transition-colors">
-                  {goodLabel("univers_repas_affaires")}
-                </a>
-              </li>
-              <li>
-                <a href={getLocalizedPath("/privatisation")} className="hover:text-padre-primary transition-colors">
-                  {goodLabel("univers_afterwork")}
-                </a>
-              </li>
-              <li>
-                <a href={getLocalizedPath("/privatisation")} className="hover:text-padre-primary transition-colors">
-                  {goodLabel("univers_evenements")}
-                </a>
-              </li>
-              <li>
-                <a href={getLocalizedPath("/privatisation")} className="hover:text-padre-primary transition-colors">
-                  {goodLabel("univers_privatisation")}
                 </a>
               </li>
             </ul>

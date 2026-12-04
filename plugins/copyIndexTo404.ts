@@ -37,6 +37,8 @@ export function copyIndexTo404(options?: Options): Plugin {
         "/privatisation": { title: "seo_privatisation_title", desc: "seo_privatisation_description" },
         "/reservation": { title: "seo_reservation_title", desc: "seo_reservation_description" },
         "/brunch": { title: "seo_brunch_title", desc: "seo_brunch_description" },
+        "/noel": { title: "seo_noel_title", desc: "seo_noel_description" },
+        "/nouvel-an": { title: "seo_nouvel_an_title", desc: "seo_nouvel_an_description" },
         "/contact": { title: "seo_contact_title", desc: "seo_contact_description" },
         "/mentions-legales": { title: "mentions_legales", desc: "seo_default_description" },
         "/politique-de-confidentialite": { title: "politique_confidentialite", desc: "seo_default_description" },
@@ -89,7 +91,7 @@ export function copyIndexTo404(options?: Options): Plugin {
           }
         }
         
-        const isNoIndex = basePath === "/reviews";
+        const isNoIndex = basePath === "/reviews" || basePath === "/privatisation";
         
         // 2. Build canonical and alternate links
         const siteUrl = "https://elpadre-narbonne.fr";

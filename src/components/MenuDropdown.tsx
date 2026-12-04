@@ -9,11 +9,27 @@ import { Link } from "react-router-dom";
 import { useI18n } from "@/hooks/useTranslations";
 import { useState } from "react";
 import { ChevronDownIcon } from "@/components/icons";
+import { getUpcomingEventLinks } from "@/config/eventBanner";
 
 export const MenuDropdown = ({ theme = "dark" }: { theme?: "light" | "dark" }) => {
     const { goodLabel, getLocalizedPath } = useI18n();
     const [isOpen, setIsOpen] = useState(false);
     const isLight = theme === "light";
+    const itemClass = `${isLight ? "text-zinc-800" : "text-white"} hover:text-padre-primary uppercase tracking-widest text-xs py-3`;
+
+    const items = [
+        { key: "food", href: "/menu", label: goodLabel("menu_tapas") },
+        { key: "brunch", href: "/brunch", label: goodLabel("brunch") },
+        // Festive menus (Noël, Nouvel An) until their event has ended
+        ...getUpcomingEventLinks().map((event) => ({
+            key: event.id,
+            href: event.href,
+            label: goodLabel(event.navLabelKey as any),
+        })),
+        { key: "cocktails", href: "/boissons#alcool-cocktails", label: goodLabel("signature_cocktails") },
+        { key: "vin", href: "/boissons#vin-les-rouges", label: goodLabel("vin") },
+        { key: "drinks", href: "/boissons#alcool-beers", label: goodLabel("boissons") },
+    ];
 
     return (
         <Dropdown
@@ -38,32 +54,14 @@ export const MenuDropdown = ({ theme = "dark" }: { theme?: "light" | "dark" }) =
                     {goodLabel("menu")}
                 </Button>
             </DropdownTrigger>
-            <DropdownMenu aria-label="Menu Navigation" className="font-lato">
-                <DropdownItem key="food" className={`${isLight ? "text-zinc-800" : "text-white"} hover:text-padre-primary uppercase tracking-widest text-xs py-3`} textValue={goodLabel("menu_tapas")}>
-                    <Link to={getLocalizedPath("/menu")} className="w-full block h-full">
-                        {goodLabel("menu_tapas")}
-                    </Link>
-                </DropdownItem>
-                <DropdownItem key="brunch" className={`${isLight ? "text-zinc-800" : "text-white"} hover:text-padre-primary uppercase tracking-widest text-xs py-3`} textValue={goodLabel("brunch")}>
-                    <Link to={getLocalizedPath("/brunch")} className="w-full block h-full">
-                        {goodLabel("brunch")}
-                    </Link>
-                </DropdownItem>
-                <DropdownItem key="cocktails" className={`${isLight ? "text-zinc-800" : "text-white"} hover:text-padre-primary uppercase tracking-widest text-xs py-3`} textValue={goodLabel("signature_cocktails")}>
-                    <Link to={getLocalizedPath("/boissons#alcool-cocktails")} className="w-full block h-full">
-                        {goodLabel("signature_cocktails")}
-                    </Link>
-                </DropdownItem>
-                <DropdownItem key="vin" className={`${isLight ? "text-zinc-800" : "text-white"} hover:text-padre-primary uppercase tracking-widest text-xs py-3`} textValue={goodLabel("vin")}>
-                    <Link to={getLocalizedPath("/boissons#vin-les-rouges")} className="w-full block h-full">
-                        {goodLabel("vin")}
-                    </Link>
-                </DropdownItem>
-                <DropdownItem key="drinks" className={`${isLight ? "text-zinc-800" : "text-white"} hover:text-padre-primary uppercase tracking-widest text-xs py-3`} textValue={goodLabel("boissons")}>
-                    <Link to={getLocalizedPath("/boissons#alcool-beers")} className="w-full block h-full">
-                        {goodLabel("boissons")}
-                    </Link>
-                </DropdownItem>
+            <DropdownMenu aria-label="Menu Navigation" className="font-lato" items={items}>
+                {(item) => (
+                    <DropdownItem key={item.key} className={itemClass} textValue={item.label}>
+                        <Link to={getLocalizedPath(item.href)} className="w-full block h-full">
+                            {item.label}
+                        </Link>
+                    </DropdownItem>
+                )}
             </DropdownMenu>
         </Dropdown>
     );

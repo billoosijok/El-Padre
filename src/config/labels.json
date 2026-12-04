@@ -615,9 +615,9 @@
     "es": "Permite medir la eficacia de nuestras campañas publicitarias y ofrecerle promociones personalizadas."
   },
   "footer_brand_desc": {
-    "fr": "Brunch • Tapas • Cocktails Signatures • Afterwork • Privatisation",
-    "en": "Brunch • Tapas • Signature Cocktails • Afterwork • Privatisation",
-    "es": "Brunch • Tapas • Cócteles de autor • Afterwork • Privatización"
+    "fr": "Brunch • Tapas • Cocktails Signatures • Afterwork",
+    "en": "Brunch • Tapas • Signature Cocktails • Afterwork",
+    "es": "Brunch • Tapas • Cócteles de autor • Afterwork"
   },
   "footer_univers_title": {
     "fr": "Nos Univers",
@@ -993,6 +993,181 @@
     "fr": "Réserver",
     "en": "Book Table",
     "es": "Reservar"
+  },
+  "banner_noel_text": {
+    "fr": "Noël 2026 — Découvrez notre menu de fête, les 24 & 25 décembre chez El Padre !",
+    "en": "Christmas 2026 — Discover our festive menu, December 24 & 25 at El Padre!",
+    "es": "Navidad 2026 — ¡Descubra nuestro menú festivo, los días 24 y 25 de diciembre en El Padre!"
+  },
+  "banner_menu_cta": {
+    "fr": "Voir le menu",
+    "en": "See the menu",
+    "es": "Ver el menú"
+  },
+  "breadcrumbs_noel": {
+    "fr": "Noël",
+    "en": "Christmas",
+    "es": "Navidad"
+  },
+  "seo_noel_title": {
+    "fr": "Menu de Noël 2026 à Narbonne",
+    "en": "Christmas Menu 2026 in Narbonne",
+    "es": "Menú de Navidad 2026 en Narbona"
+  },
+  "seo_noel_description": {
+    "fr": "Fêtez Noël chez El Padre, sur les Barques à Narbonne. Menu entrée, plat, dessert : 65 € le soir du réveillon, 45 € les 24 et 25 décembre jusqu'à 16h30.",
+    "en": "Celebrate Christmas at El Padre, on Les Barques in Narbonne. Starter, main, dessert: €65 on Christmas Eve night, €45 on December 24 & 25 until 4:30 pm.",
+    "es": "Celebre la Navidad en El Padre, en Les Barques de Narbona. Entrante, principal y postre: 65 € la noche de Nochebuena, 45 € los días 24 y 25 de diciembre hasta las 16:30."
+  },
+  "noel_kicker": {
+    "fr": "24 & 25 décembre 2026",
+    "en": "December 24 & 25, 2026",
+    "es": "24 y 25 de diciembre de 2026"
+  },
+  "noel_title": {
+    "fr": "Menu de Noël",
+    "en": "Christmas Menu",
+    "es": "Menú de Navidad"
+  },
+  "noel_subtitle": {
+    "fr": "Entrée, plat et dessert au choix, à partager en famille ou entre amis sur les Barques.",
+    "en": "A starter, main and dessert of your choice, to share with family and friends on Les Barques.",
+    "es": "Entrante, principal y postre a elegir, para compartir en familia o con amigos en Les Barques."
+  },
+  "festive_scroll_cue": {
+    "fr": "Voir le menu",
+    "en": "See the menu",
+    "es": "Ver el menú"
+  },
+  "festive_menu_kicker": {
+    "fr": "Entrée · Plat · Dessert",
+    "en": "Starter · Main · Dessert",
+    "es": "Entrante · Principal · Postre"
+  },
+  "festive_course_entree": {
+    "fr": "Entrée au choix",
+    "en": "Choice of starter",
+    "es": "Entrante a elegir"
+  },
+  "festive_course_plat": {
+    "fr": "Plat au choix",
+    "en": "Choice of main",
+    "es": "Principal a elegir"
+  },
+  "festive_course_dessert": {
+    "fr": "Dessert au choix",
+    "en": "Choice of dessert",
+    "es": "Postre a elegir"
+  },
+  "festive_veggie": {
+    "fr": "Végétarien",
+    "en": "Vegetarian",
+    "es": "Vegetariano"
+  },
+  "festive_prices_kicker": {
+    "fr": "Tarifs",
+    "en": "Prices",
+    "es": "Precios"
+  },
+  "noel_price_eve_title": {
+    "fr": "Réveillon de Noël",
+    "en": "Christmas Eve dinner",
+    "es": "Cena de Nochebuena"
+  },
+  "noel_price_eve_detail": {
+    "fr": "Le soir du 24 décembre",
+    "en": "The evening of December 24",
+    "es": "La noche del 24 de diciembre"
+  },
+  "noel_price_day_title": {
+    "fr": "Déjeuner de Noël",
+    "en": "Christmas lunch",
+    "es": "Almuerzo de Navidad"
+  },
+  "noel_price_day_detail": {
+    "fr": "Les 24 & 25 décembre, jusqu'à 16h30",
+    "en": "December 24 & 25, until 4:30 pm",
+    "es": "24 y 25 de diciembre, hasta las 16:30"
+  },
+  "festive_per_person": {
+    "fr": "/ pers.",
+    "en": "/ person",
+    "es": "/ pers."
+  },
+  "noel_cta_title": {
+    "fr": "Réservez votre table pour les fêtes",
+    "en": "Book your table for the holidays",
+    "es": "Reserve su mesa para las fiestas"
+  },
+  "noel_cta_subtitle": {
+    "fr": "Les places sont limitées pour le réveillon : pensez à réserver tôt.",
+    "en": "Seats are limited for Christmas Eve — book early.",
+    "es": "Las plazas son limitadas para Nochebuena: reserve con antelación."
+  },
+  "banner_nouvel_an_text": {
+    "fr": "Nouvel An 2027 — Découvrez notre menu de réveillon, les 31 décembre & 1er janvier chez El Padre !",
+    "en": "New Year 2027 — Discover our New Year's Eve menu, December 31 & January 1 at El Padre!",
+    "es": "Año Nuevo 2027 — ¡Descubra nuestro menú de Nochevieja, el 31 de diciembre y el 1 de enero en El Padre!"
+  },
+  "breadcrumbs_nouvel_an": {
+    "fr": "Nouvel An",
+    "en": "New Year",
+    "es": "Año Nuevo"
+  },
+  "seo_nouvel_an_title": {
+    "fr": "Menu du Nouvel An 2027 à Narbonne",
+    "en": "New Year's Eve Menu 2027 in Narbonne",
+    "es": "Menú de Nochevieja 2027 en Narbona"
+  },
+  "seo_nouvel_an_description": {
+    "fr": "Fêtez le Nouvel An chez El Padre, sur les Barques à Narbonne. Menu entrée, plat, dessert : 75 € le soir du réveillon, 55 € les 31 décembre et 1er janvier jusqu'à 16h30.",
+    "en": "Ring in the New Year at El Padre, on Les Barques in Narbonne. Starter, main, dessert: €75 on New Year's Eve night, €55 on December 31 & January 1 until 4:30 pm.",
+    "es": "Celebre el Año Nuevo en El Padre, en Les Barques de Narbona. Entrante, principal y postre: 75 € la noche de Nochevieja, 55 € el 31 de diciembre y el 1 de enero hasta las 16:30."
+  },
+  "nouvel_an_kicker": {
+    "fr": "31 décembre 2026 & 1er janvier 2027",
+    "en": "December 31, 2026 & January 1, 2027",
+    "es": "31 de diciembre de 2026 y 1 de enero de 2027"
+  },
+  "nouvel_an_title": {
+    "fr": "Menu du Nouvel An",
+    "en": "New Year's Menu",
+    "es": "Menú de Año Nuevo"
+  },
+  "nouvel_an_subtitle": {
+    "fr": "Entrée, plat et dessert au choix pour fêter 2027 sur les Barques.",
+    "en": "A starter, main and dessert of your choice to welcome 2027 on Les Barques.",
+    "es": "Entrante, principal y postre a elegir para celebrar 2027 en Les Barques."
+  },
+  "nouvel_an_price_eve_title": {
+    "fr": "Réveillon du Nouvel An",
+    "en": "New Year's Eve dinner",
+    "es": "Cena de Nochevieja"
+  },
+  "nouvel_an_price_eve_detail": {
+    "fr": "Le soir du 31 décembre",
+    "en": "The evening of December 31",
+    "es": "La noche del 31 de diciembre"
+  },
+  "nouvel_an_price_day_title": {
+    "fr": "Déjeuner de fête",
+    "en": "Holiday lunch",
+    "es": "Almuerzo festivo"
+  },
+  "nouvel_an_price_day_detail": {
+    "fr": "Les 31/12 & 1/1, jusqu'à 16h30",
+    "en": "Dec 31 & Jan 1, until 4:30 pm",
+    "es": "31/12 y 1/1, hasta las 16:30"
+  },
+  "nouvel_an_cta_title": {
+    "fr": "Réservez votre table pour le réveillon",
+    "en": "Book your table for New Year's Eve",
+    "es": "Reserve su mesa para Nochevieja"
+  },
+  "nouvel_an_cta_subtitle": {
+    "fr": "Les places sont limitées le soir du 31 : pensez à réserver tôt.",
+    "en": "Seats are limited on the night of the 31st — book early.",
+    "es": "Las plazas son limitadas la noche del 31: reserve con antelación."
   },
   "select_language": {
     "fr": "Sélectionner la langue",

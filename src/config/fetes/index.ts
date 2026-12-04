@@ -1,0 +1,62 @@
+import type { FestiveEvent } from "./types";
+
+import { noelMenu } from "./noel";
+import { nouvelAnMenu } from "./nouvel-an";
+
+export type { FestiveEvent } from "./types";
+
+export const noelEvent: FestiveEvent = {
+  id: "noel_2026",
+  path: "/noel",
+  flyer: "/assets/fetes/menu-noel-2026.jpg",
+  menu: noelMenu,
+  prices: [
+    { amount: "65 €", titleKey: "noel_price_eve_title", detailKey: "noel_price_eve_detail" },
+    { amount: "45 €", titleKey: "noel_price_day_title", detailKey: "noel_price_day_detail" },
+  ],
+  theme: {
+    dark: "#0c1626",
+    paper: "#f3f1ec",
+    ink: "#1f3a5f",
+    accent: "#c59d5f",
+    ornament: "snowflake",
+  },
+  labels: {
+    breadcrumb: "breadcrumbs_noel",
+    seoTitle: "seo_noel_title",
+    seoDescription: "seo_noel_description",
+    kicker: "noel_kicker",
+    title: "noel_title",
+    subtitle: "noel_subtitle",
+    ctaTitle: "noel_cta_title",
+    ctaSubtitle: "noel_cta_subtitle",
+  },
+};
+
+export const nouvelAnEvent: FestiveEvent = {
+  id: "nouvel_an_2027",
+  path: "/nouvel-an",
+  flyer: "/assets/fetes/menu-nouvel-an-2027.jpg",
+  menu: nouvelAnMenu,
+  prices: [
+    { amount: "75 €", titleKey: "nouvel_an_price_eve_title", detailKey: "nouvel_an_price_eve_detail" },
+    { amount: "55 €", titleKey: "nouvel_an_price_day_title", detailKey: "nouvel_an_price_day_detail" },
+  ],
+  theme: {
+    dark: "#15110a",
+    paper: "#efeee8",
+    ink: "#6b4a10",
+    accent: "#c9a24f",
+    ornament: "star",
+  },
+  labels: {
+    breadcrumb: "breadcrumbs_nouvel_an",
+    seoTitle: "seo_nouvel_an_title",
+    seoDescription: "seo_nouvel_an_description",
+    kicker: "nouvel_an_kicker",
+    title: "nouvel_an_title",
+    subtitle: "nouvel_an_subtitle",
+    ctaTitle: "nouvel_an_cta_title",
+    ctaSubtitle: "nouvel_an_cta_subtitle",
+  },
+};
