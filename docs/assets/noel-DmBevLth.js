@@ -1,1 +1,0 @@
-import{j as e}from"./index-Dx7VYSS4.js";import{F as o,n as t}from"./index-CMxBH6IG.js";import"./default-B09xsdZ8.js";import"./Logo-CDtk6E3M.js";import"./SEO-CZO_abHh.js";const p=()=>e.jsx(o,{event:t});export{p as NoelPage};

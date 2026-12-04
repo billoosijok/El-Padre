@@ -67,6 +67,13 @@ const SPECIAL_DATES: Record<
   },
 };
 
+// Evenings where only terrace seating can be booked for the Soir service.
+// Value is the labels.json key shown once a Soir slot is picked.
+const TERRACE_ONLY_EVENINGS: Record<string, keyof typeof labels> = {
+  // Saturday 5 December 2026
+  "2026-12-05": "booking_notice_terrace_only",
+};
+
 type Step = "form" | "preorder" | "success";
 type SeatingPreference = "interieur" | "terrasse" | "";
 
@@ -253,11 +260,27 @@ export function BookingForm() {
     specialSlotNoticeKey && specialSlotNoticeKey.includes("inside_only"),
   );
 
+  const selectedService = services.find((s) => s.id === selectedServiceId);
+  const terraceOnlyNoticeKey =
+    form.date &&
+    selectedService &&
+    (selectedService.name.toLowerCase() === "soir" ||
+      selectedService.id === SOIR_SERVICE_ID)
+      ? TERRACE_ONLY_EVENINGS[form.date]
+      : undefined;
+  const isTerraceOnly = Boolean(terraceOnlyNoticeKey);
+
   useEffect(() => {
     if (isInsideOnly && form.seatingPreference === "terrasse") {
       setForm((prev) => ({ ...prev, seatingPreference: "interieur" }));
     }
   }, [isInsideOnly, form.seatingPreference]);
+
+  useEffect(() => {
+    if (isTerraceOnly && form.seatingPreference !== "terrasse") {
+      setForm((prev) => ({ ...prev, seatingPreference: "terrasse" }));
+    }
+  }, [isTerraceOnly, form.seatingPreference]);
 
   const setField =
     (field: keyof FormData) =>
@@ -302,6 +325,10 @@ export function BookingForm() {
     // A time is required only when slots are actually offered for the date.
     if (hasAnySlots && !selectedTime) {
       setError(goodLabel("booking_error_required"));
+      return;
+    }
+    if (isTerraceOnly && form.seatingPreference !== "terrasse") {
+      setError(goodLabel("booking_notice_terrace_only"));
       return;
     }
     if (isLargeGroup) {
@@ -577,7 +604,7 @@ export function BookingForm() {
                 <p className="text-gray-400 text-sm font-lato">
                   {goodLabel("booking_seating_label")}
                 </p>
-                {form.seatingPreference && !isInsideOnly && (
+                {form.seatingPreference && !isInsideOnly && !isTerraceOnly && (
                   <button
                     type="button"
                     onClick={() =>
@@ -593,6 +620,7 @@ export function BookingForm() {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
+                  disabled={isTerraceOnly}
                   onClick={() =>
                     setForm((prev) => ({
                       ...prev,
@@ -602,10 +630,12 @@ export function BookingForm() {
                           : "interieur",
                     }))
                   }
-                  className={`flex items-center justify-center gap-2.5 py-3 px-4 rounded-sm border font-lato text-sm transition-all duration-200 cursor-pointer ${
-                    form.seatingPreference === "interieur"
-                      ? "bg-[#c59d5f] text-black border-[#c59d5f] font-bold shadow-md shadow-[#c59d5f]/10"
-                      : "bg-[#262626] text-white border-white/10 hover:border-padre-primary/50 hover:bg-[#2b2b2b]"
+                  className={`flex items-center justify-center gap-2.5 py-3 px-4 rounded-sm border font-lato text-sm transition-all duration-200 ${
+                    isTerraceOnly
+                      ? "bg-transparent text-neutral-600 border-white/5 line-through cursor-not-allowed opacity-50"
+                      : form.seatingPreference === "interieur"
+                        ? "bg-[#c59d5f] text-black border-[#c59d5f] font-bold shadow-md shadow-[#c59d5f]/10 cursor-pointer"
+                        : "bg-[#262626] text-white border-white/10 hover:border-padre-primary/50 hover:bg-[#2b2b2b] cursor-pointer"
                   }`}
                 >
                   <svg
@@ -634,7 +664,9 @@ export function BookingForm() {
                     setForm((prev) => ({
                       ...prev,
                       seatingPreference:
-                        prev.seatingPreference === "terrasse" ? "" : "terrasse",
+                        prev.seatingPreference === "terrasse" && !isTerraceOnly
+                          ? ""
+                          : "terrasse",
                     }))
                   }
                   className={`flex items-center justify-center gap-2.5 py-3 px-4 rounded-sm border font-lato text-sm transition-all duration-200 ${
@@ -665,9 +697,15 @@ export function BookingForm() {
                 </button>
               </div>
 
-              <p className="text-neutral-500 text-xs font-lato italic leading-relaxed pt-0.5">
-                {goodLabel("booking_seating_hint")}
-              </p>
+              {terraceOnlyNoticeKey ? (
+                <p className="font-lato text-sm text-padre-primary leading-relaxed pt-0.5">
+                  {goodLabel(terraceOnlyNoticeKey)}
+                </p>
+              ) : (
+                <p className="text-neutral-500 text-xs font-lato italic leading-relaxed pt-0.5">
+                  {goodLabel("booking_seating_hint")}
+                </p>
+              )}
             </div>
 
             <Input

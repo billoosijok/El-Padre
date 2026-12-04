@@ -814,6 +814,11 @@
     "en": "For the 21:00 timeslot, only indoor seating remains.",
     "es": "Para el horario de las 21:00, solo quedan plazas en el interior."
   },
+  "booking_notice_terrace_only": {
+    "fr": "Ce soir-là, seules les places en terrasse sont disponibles à la réservation.",
+    "en": "That evening, only terrace seating is available for reservations.",
+    "es": "Esa noche, solo se pueden reservar plazas en la terraza."
+  },
   "booking_success_details": {
     "fr": "Récapitulatif",
     "en": "Summary",
