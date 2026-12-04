@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useI18n } from "@/hooks/useTranslations";
-import { useReservation } from "@/context/ReservationContext";
-import { Button } from "@heroui/button";
-import { CloseIcon } from "./icons";
 import { motion, AnimatePresence } from "framer-motion";
-import { useNavigate } from "react-router-dom";
-import { EventBannerConfig, getActiveEvent } from "@/config/eventBanner";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { getUpcomingEventLinks } from "@/config/eventBanner";
+import { BannerLink, bannerVariants } from "./EventBanner.prototype";
+import { PrototypeSwitcher } from "./PrototypeSwitcher";
 
 interface EventBannerProps {
   onHeightChange: (height: number) => void;
@@ -14,46 +13,41 @@ interface EventBannerProps {
 export const EventBanner = ({ onHeightChange }: EventBannerProps) => {
   const { goodLabel, getLocalizedPath } = useI18n();
   const navigate = useNavigate();
-  const { openReservation } = useReservation();
-  const [event, setEvent] = useState<EventBannerConfig | null>(null);
-  const isVisible = event !== null;
+  const [searchParams] = useSearchParams();
+  const [events, setEvents] = useState(() => getUpcomingEventLinks());
+  const [isDismissed, setIsDismissed] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const checkVisibility = () => {
-      const current = getActiveEvent();
-      const isDismissed =
-        current && sessionStorage.getItem(`${current.id}_banner_dismissed`) === "true";
-      const active = current && !isDismissed ? current : null;
+  // One dismissal per combination of events shown, so a new event re-shows the banner.
+  const dismissKey = `${events.map((e) => e.id).join("+")}_banner_dismissed`;
+  const isVisible = events.length > 0 && !isDismissed;
 
-      setEvent(active);
-      if (!active) {
-        onHeightChange(0);
-      }
+  useEffect(() => {
+    const check = () => {
+      const upcoming = getUpcomingEventLinks();
+      setEvents(upcoming);
+      const key = `${upcoming.map((e) => e.id).join("+")}_banner_dismissed`;
+      setIsDismissed(sessionStorage.getItem(key) === "true");
     };
 
-    checkVisibility();
-    
-    // Check every minute in case the event changes while the user is on the site
-    const interval = setInterval(checkVisibility, 60000);
+    check();
+    // Check every minute in case an event ends while the user is on the site
+    const interval = setInterval(check, 60000);
     return () => clearInterval(interval);
-  }, [onHeightChange]);
+  }, []);
 
   useEffect(() => {
     if (isVisible && containerRef.current) {
       // Use ResizeObserver to update height dynamically if screen sizes change (e.g. mobile wrapping text)
       const observer = new ResizeObserver((entries) => {
         for (const entry of entries) {
-          const newHeight = entry.target.clientHeight;
-          onHeightChange(newHeight);
+          onHeightChange(entry.target.clientHeight);
         }
       });
-      
+
       observer.observe(containerRef.current);
-      
-      // Set initial height
       onHeightChange(containerRef.current.clientHeight);
-      
+
       return () => observer.disconnect();
     } else {
       onHeightChange(0);
@@ -61,63 +55,53 @@ export const EventBanner = ({ onHeightChange }: EventBannerProps) => {
   }, [isVisible, onHeightChange]);
 
   const handleDismiss = () => {
-    if (event) sessionStorage.setItem(`${event.id}_banner_dismissed`, "true");
-    setEvent(null);
+    sessionStorage.setItem(dismissKey, "true");
+    setIsDismissed(true);
     onHeightChange(0);
   };
 
-  const handleCta = () => {
-    if (event?.href) {
-      navigate(getLocalizedPath(event.href));
-    } else {
-      openReservation();
-    }
-  };
+  // Several events → generic "Les Fêtes" message; a single one → its own message.
+  const text =
+    events.length > 1
+      ? goodLabel("banner_fetes_text")
+      : events[0]
+        ? goodLabel(events[0].textKey as any)
+        : "";
+
+  const links: BannerLink[] = events.map((event) => ({
+    key: event.id,
+    href: event.href,
+    label: goodLabel((events.length > 1 ? event.buttonKey : event.ctaKey) as any),
+    kind: event.id.startsWith("noel") ? "noel" : "nouvel_an",
+  }));
+
+  const variantKey = searchParams.get("banner") ?? "A";
+  const Variant =
+    (bannerVariants.find((v) => v.key === variantKey) ?? bannerVariants[0]).Component;
 
   return (
-    <AnimatePresence>
-      {event && (
-        <motion.div
-          ref={containerRef}
-          initial={{ opacity: 0, y: -50 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -50 }}
-          transition={{ duration: 0.4, ease: "easeOut" }}
-          className="fixed top-0 left-0 right-0 z-[70] bg-gradient-to-r from-zinc-950 via-[#1c1c1c] to-zinc-950 border-b border-[#c59d5f]/30 px-6 py-2.5 flex items-center justify-between text-white font-lato shadow-lg"
-        >
-          {/* Subtle radial glow under content */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(197,157,95,0.08),transparent_70%)] pointer-events-none" />
-
-          {/* Left: decorative element to balance layout on desktop */}
-          <div className="hidden md:flex items-center gap-2 text-[#c59d5f] text-[10px] font-bold uppercase tracking-[0.25em] pl-2 z-10">
-            <span>Événement</span>
-          </div>
-
-          {/* Center: Main text & CTA Button */}
-          <div className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 text-center z-10">
-            <p className="text-xs md:text-sm font-semibold tracking-wide text-gray-100 max-w-2xl leading-relaxed">
-              {goodLabel(event.textKey as any)}
-            </p>
-            <Button
-              size="sm"
-              onPress={handleCta}
-              className="bg-[#c59d5f] hover:bg-white text-black font-extrabold rounded-none uppercase tracking-[0.15em] text-[10px] px-5 py-2 h-auto transition-all duration-300 hover:scale-105 shadow-md border border-transparent hover:border-black/10 shrink-0"
-              variant="solid"
-            >
-              {goodLabel(event.ctaKey as any)}
-            </Button>
-          </div>
-
-          {/* Right: Dismiss icon */}
-          <button
-            onClick={handleDismiss}
-            className="text-gray-400 hover:text-white transition-colors p-1.5 z-10 hover:bg-white/5 rounded-full"
-            aria-label="Fermer la notification"
+    <>
+      <AnimatePresence>
+        {isVisible && (
+          <motion.div
+            ref={containerRef}
+            initial={{ opacity: 0, y: -50 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -50 }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
+            className="fixed top-0 left-0 right-0 z-[70]"
           >
-            <CloseIcon size={14} />
-          </button>
-        </motion.div>
-      )}
-    </AnimatePresence>
+            <Variant
+              kicker={goodLabel("banner_fetes_kicker")}
+              links={links}
+              text={text}
+              onDismiss={handleDismiss}
+              onNavigate={(href) => navigate(getLocalizedPath(href))}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <PrototypeSwitcher param="banner" variants={bannerVariants} />
+    </>
   );
 };

@@ -1174,6 +1174,26 @@
     "en": "Seats are limited on the night of the 31st — book early.",
     "es": "Las plazas son limitadas la noche del 31: reserve con antelación."
   },
+  "banner_fetes_kicker": {
+    "fr": "Les Fêtes",
+    "en": "The Holidays",
+    "es": "Las Fiestas"
+  },
+  "banner_fetes_text": {
+    "fr": "Fêtez Noël et le Nouvel An chez El Padre — découvrez nos menus de fête.",
+    "en": "Celebrate Christmas and New Year at El Padre — discover our festive menus.",
+    "es": "Celebre la Navidad y el Año Nuevo en El Padre — descubra nuestros menús festivos."
+  },
+  "banner_button_noel": {
+    "fr": "Menu de Noël",
+    "en": "Christmas menu",
+    "es": "Menú de Navidad"
+  },
+  "banner_button_nouvel_an": {
+    "fr": "Menu du Nouvel An",
+    "en": "New Year menu",
+    "es": "Menú de Año Nuevo"
+  },
   "select_language": {
     "fr": "Sélectionner la langue",
     "en": "Select language",

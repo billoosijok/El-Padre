@@ -8,6 +8,8 @@ export interface EventBannerConfig {
   href?: string;
   /** When set, the event also takes the highlighted slot in the main navigation. */
   navLabelKey?: string;
+  /** Label of this event's button when several events share the banner. */
+  buttonKey?: string;
 }
 
 /**
@@ -22,6 +24,7 @@ export const eventBanners: EventBannerConfig[] = [
     ctaKey: "banner_menu_cta",
     href: "/noel",
     navLabelKey: "breadcrumbs_noel",
+    buttonKey: "banner_button_noel",
   },
   {
     id: "nouvel_an_2027",
@@ -30,6 +33,7 @@ export const eventBanners: EventBannerConfig[] = [
     ctaKey: "banner_menu_cta",
     href: "/nouvel-an",
     navLabelKey: "breadcrumbs_nouvel_an",
+    buttonKey: "banner_button_nouvel_an",
   },
 ];
 
