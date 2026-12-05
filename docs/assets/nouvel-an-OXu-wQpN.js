@@ -1,1 +1,0 @@
-import{j as e}from"./index-BPfwUjIn.js";import{F as o,a as t}from"./index-CbTLqmOW.js";import"./default-DY7ch8NR.js";import"./Logo-sbR-VaS8.js";import"./SEO-xCmeGhvU.js";const p=()=>e.jsx(o,{event:t});export{p as NouvelAnPage};

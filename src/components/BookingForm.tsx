@@ -8,6 +8,15 @@ import {
   DISHTRIBUTER_API_BASE,
   dishtributerHeaders,
 } from "@/config/dishtributer";
+import {
+  DEFAULT_COUNTRY_BY_LANGUAGE,
+  PHONE_PLACEHOLDER_BY_ISO,
+  countPhoneDigits,
+  extractInternationalPrefix,
+  formatFullPhoneNumber,
+  getCountryByIso,
+  getSortedCountryGroups,
+} from "@/config/countryDialCodes";
 
 const API_URL = `${DISHTRIBUTER_API_BASE}/public/bookings`;
 const CONFIG_URL = `${DISHTRIBUTER_API_BASE}/public/config`;
@@ -213,6 +222,23 @@ export function BookingForm() {
   const [configLoaded, setConfigLoaded] = useState(false);
   const [selectedTime, setSelectedTime] = useState("");
   const [selectedServiceId, setSelectedServiceId] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState<string>(
+    () => DEFAULT_COUNTRY_BY_LANGUAGE[language] ?? "FR",
+  );
+  const hasPickedCountryRef = useRef(false);
+
+  const locale =
+    language === "fr" ? "fr-FR" : language === "es" ? "es-ES" : "en-GB";
+
+  useEffect(() => {
+    if (!hasPickedCountryRef.current) {
+      setPhoneCountry(DEFAULT_COUNTRY_BY_LANGUAGE[language] ?? "FR");
+    }
+  }, [language]);
+
+  const countryGroups = useMemo(() => getSortedCountryGroups(locale), [locale]);
+  const selectedCountry = useMemo(() => getCountryByIso(phoneCountry), [phoneCountry]);
+  const formattedPhone = formatFullPhoneNumber(phoneCountry, form.phone);
 
   const today = new Date().toISOString().split("T")[0];
   const isLargeGroup = (Number(form.adultsCount) || 0) > LARGE_GROUP_THRESHOLD;
@@ -295,6 +321,27 @@ export function BookingForm() {
       }
     };
 
+  const handleCountryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setPhoneCountry(e.target.value);
+    hasPickedCountryRef.current = true;
+    setError(null);
+  };
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawValue = e.target.value;
+    const match = extractInternationalPrefix(rawValue, phoneCountry);
+
+    if (match) {
+      setPhoneCountry(match.iso);
+      hasPickedCountryRef.current = true;
+      setForm((prev) => ({ ...prev, phone: match.nationalNumber }));
+    } else {
+      setForm((prev) => ({ ...prev, phone: rawValue }));
+    }
+
+    setError(null);
+  };
+
   const selectSlot = (serviceId: string, time: string) => {
     setSelectedServiceId(serviceId);
     setSelectedTime(time);
@@ -320,6 +367,13 @@ export function BookingForm() {
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       setError(goodLabel("booking_error_email"));
+      return;
+    }
+    if (
+      countPhoneDigits(formattedPhone) < 6 ||
+      countPhoneDigits(formattedPhone) > 15
+    ) {
+      setError(goodLabel("booking_error_phone"));
       return;
     }
     // A time is required only when slots are actually offered for the date.
@@ -364,7 +418,7 @@ export function BookingForm() {
           adultsCount: adults,
           childrenCount: children,
           notes: combinedNotes,
-          phone: form.phone.trim(),
+          phone: formattedPhone,
           email: form.email.trim(),
           ...(selectedTime && { bookingTime: selectedTime }),
           ...(selectedServiceId && { serviceId: selectedServiceId }),
@@ -386,8 +440,6 @@ export function BookingForm() {
     }
   };
 
-  const locale =
-    language === "fr" ? "fr-FR" : language === "es" ? "es-ES" : "en-GB";
   const formattedDate = form.date
     ? new Date(form.date + "T12:00:00").toLocaleDateString(locale, {
         weekday: "long",
@@ -709,12 +761,81 @@ export function BookingForm() {
             </div>
 
             <Input
+              autoCapitalize="none"
+              autoComplete="tel-national"
+              autoCorrect="off"
+              classNames={{
+                ...inputClass,
+                inputWrapper: `${inputClass.inputWrapper} group-data-[focus-within=true]:!border-padre-primary`,
+              }}
+              inputMode="tel"
               label={goodLabel("booking_phone_label")}
+              name="phone"
+              placeholder={
+                PHONE_PLACEHOLDER_BY_ISO[selectedCountry.iso] ??
+                goodLabel("booking_phone_placeholder")
+              }
+              spellCheck="false"
+              startContent={
+                <div className="relative flex items-center shrink-0 pr-2.5 mr-1 border-r border-white/10 rounded-sm has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-padre-primary">
+                  <span
+                    aria-hidden="true"
+                    className="flex items-center gap-1.5 text-sm text-white select-none pointer-events-none whitespace-nowrap"
+                  >
+                    <span className="font-lato">
+                      {selectedCountry.dialCode}
+                    </span>
+                    <svg
+                      className="w-3.5 h-3.5 text-neutral-400"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M19.5 8.25l-7.5 7.5-7.5-7.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                  <select
+                    aria-label={goodLabel("booking_phone_country_label")}
+                    autoComplete="tel-country-code"
+                    className="phone-country-select absolute inset-0 w-full h-full opacity-0 cursor-pointer text-base"
+                    name="phoneCountry"
+                    value={phoneCountry}
+                    onChange={handleCountryChange}
+                  >
+                    <optgroup label={goodLabel("booking_phone_group_popular")}>
+                      {countryGroups.popular.map((country) => (
+                        <option
+                          key={country.iso}
+                          className="bg-[#1a1a1a] text-white"
+                          value={country.iso}
+                        >
+                          {`${country.name} (${country.dialCode})`}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label={goodLabel("booking_phone_group_all")}>
+                      {countryGroups.others.map((country) => (
+                        <option
+                          key={country.iso}
+                          className="bg-[#1a1a1a] text-white"
+                          value={country.iso}
+                        >
+                          {`${country.name} (${country.dialCode})`}
+                        </option>
+                      ))}
+                    </optgroup>
+                  </select>
+                </div>
+              }
               type="tel"
-              placeholder="06 00 00 00 00"
               value={form.phone}
-              onChange={setField("phone")}
-              classNames={inputClass}
+              onChange={handlePhoneChange}
             />
 
             <Input
@@ -914,7 +1035,7 @@ export function BookingForm() {
                 {
                   key: "phone",
                   label: goodLabel("booking_phone_label"),
-                  value: form.phone,
+                  value: formattedPhone,
                 },
               ].map(({ key, label, value }) => (
                 <div

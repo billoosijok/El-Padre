@@ -744,6 +744,26 @@
     "en": "Phone",
     "es": "Teléfono"
   },
+  "booking_phone_country_label": {
+    "fr": "Indicatif téléphonique",
+    "en": "Country calling code",
+    "es": "Prefijo telefónico"
+  },
+  "booking_phone_group_popular": {
+    "fr": "Fréquents",
+    "en": "Popular",
+    "es": "Frecuentes"
+  },
+  "booking_phone_group_all": {
+    "fr": "Tous les pays",
+    "en": "All countries",
+    "es": "Todos los países"
+  },
+  "booking_phone_placeholder": {
+    "fr": "Numéro de téléphone",
+    "en": "Phone number",
+    "es": "Número de teléfono"
+  },
   "booking_email_label": {
     "fr": "Email",
     "en": "Email",
@@ -858,6 +878,11 @@
     "fr": "Veuillez saisir une adresse email valide.",
     "en": "Please enter a valid email address.",
     "es": "Por favor, introduzca un correo electrónico válido."
+  },
+  "booking_error_phone": {
+    "fr": "Veuillez saisir un numéro de téléphone valide.",
+    "en": "Please enter a valid phone number.",
+    "es": "Por favor, introduzca un número de teléfono válido."
   },
   "review_prompt_title": {
     "fr": "Comment était votre expérience ?",
