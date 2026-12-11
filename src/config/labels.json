@@ -839,6 +839,11 @@
     "en": "That evening, only terrace seating is available for reservations.",
     "es": "Esa noche, solo se pueden reservar plazas en la terraza."
   },
+  "booking_notice_festive_menu": {
+    "fr": "Un menu de fête est proposé à cette date.",
+    "en": "A special festive menu is served on this date.",
+    "es": "En esta fecha se ofrece un menú festivo especial."
+  },
   "booking_success_details": {
     "fr": "Récapitulatif",
     "en": "Summary",

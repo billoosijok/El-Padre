@@ -17,6 +17,7 @@ import {
   getCountryByIso,
   getSortedCountryGroups,
 } from "@/config/countryDialCodes";
+import { getFestiveEventForDate } from "@/config/fetes";
 
 const API_URL = `${DISHTRIBUTER_API_BASE}/public/bookings`;
 const CONFIG_URL = `${DISHTRIBUTER_API_BASE}/public/config`;
@@ -202,7 +203,7 @@ const inputClass = {
 };
 
 export function BookingForm() {
-  const { goodLabel, language } = useI18n();
+  const { goodLabel, language, getLocalizedPath } = useI18n();
   const [step, setStep] = useState<Step>("form");
   const [submitting, setSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -276,6 +277,10 @@ export function BookingForm() {
     : undefined;
   const specialNoticeKey = form.date
     ? SPECIAL_DATES[form.date]?.noticeKey
+    : undefined;
+  // Christmas / New Year dates come with their own festive menu.
+  const festiveEvent = form.date
+    ? getFestiveEventForDate(form.date)
     : undefined;
   const specialSlotNoticeKey =
     form.date && selectedTime
@@ -558,6 +563,47 @@ export function BookingForm() {
                   {goodLabel(specialNoticeKey)}
                 </p>
               </div>
+            )}
+
+            {festiveEvent && !isClosedDate && (
+              <motion.div
+                key={festiveEvent.id}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex flex-col gap-2 bg-padre-primary/10 border border-padre-primary/30 rounded-sm p-4"
+                initial={{ opacity: 0, y: 6 }}
+              >
+                <p className="font-cormorant text-xl text-padre-primary leading-tight">
+                  {goodLabel(festiveEvent.labels.title)}
+                </p>
+                <p className="font-lato text-sm text-gray-300 leading-relaxed">
+                  {goodLabel("booking_notice_festive_menu")}
+                </p>
+                <ul className="flex flex-col gap-1">
+                  {festiveEvent.prices
+                    .filter((price) => price.dates.includes(form.date))
+                    .map((price) => (
+                      <li
+                        key={price.titleKey}
+                        className="flex justify-between gap-4 font-lato text-sm"
+                      >
+                        <span className="text-gray-300">
+                          {goodLabel(price.titleKey)}
+                        </span>
+                        <span className="text-white font-bold whitespace-nowrap">
+                          {price.amount} {goodLabel("festive_per_person")}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+                <a
+                  className="self-start font-lato text-sm text-padre-primary underline underline-offset-4 hover:text-white transition-colors"
+                  href={getLocalizedPath(festiveEvent.path)}
+                  rel="noopener"
+                  target="_blank"
+                >
+                  {goodLabel("banner_menu_cta")} →
+                </a>
+              </motion.div>
             )}
 
             {/* Time slots, driven by the venue's bookingConfig */}

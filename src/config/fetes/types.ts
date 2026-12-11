@@ -17,6 +17,8 @@ export interface FestiveCourse {
 
 export interface FestivePrice {
   amount: string;
+  /** Booking dates (YYYY-MM-DD) this price applies to. */
+  dates: string[];
   titleKey: LabelKey;
   detailKey: LabelKey;
 }

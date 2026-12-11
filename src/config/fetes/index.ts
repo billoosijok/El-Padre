@@ -11,8 +11,8 @@ export const noelEvent: FestiveEvent = {
   flyer: "/assets/fetes/menu-noel-2026.jpg",
   menu: noelMenu,
   prices: [
-    { amount: "65 €", titleKey: "noel_price_eve_title", detailKey: "noel_price_eve_detail" },
-    { amount: "45 €", titleKey: "noel_price_day_title", detailKey: "noel_price_day_detail" },
+    { amount: "65 €", dates: ["2026-12-24"], titleKey: "noel_price_eve_title", detailKey: "noel_price_eve_detail" },
+    { amount: "45 €", dates: ["2026-12-24", "2026-12-25"], titleKey: "noel_price_day_title", detailKey: "noel_price_day_detail" },
   ],
   theme: {
     dark: "#0c1626",
@@ -39,8 +39,8 @@ export const nouvelAnEvent: FestiveEvent = {
   flyer: "/assets/fetes/menu-nouvel-an-2027.jpg",
   menu: nouvelAnMenu,
   prices: [
-    { amount: "75 €", titleKey: "nouvel_an_price_eve_title", detailKey: "nouvel_an_price_eve_detail" },
-    { amount: "55 €", titleKey: "nouvel_an_price_day_title", detailKey: "nouvel_an_price_day_detail" },
+    { amount: "75 €", dates: ["2026-12-31"], titleKey: "nouvel_an_price_eve_title", detailKey: "nouvel_an_price_eve_detail" },
+    { amount: "55 €", dates: ["2026-12-31", "2027-01-01"], titleKey: "nouvel_an_price_day_title", detailKey: "nouvel_an_price_day_detail" },
   ],
   theme: {
     dark: "#15110a",
@@ -60,3 +60,11 @@ export const nouvelAnEvent: FestiveEvent = {
     ctaSubtitle: "nouvel_an_cta_subtitle",
   },
 };
+
+const festiveEvents = [noelEvent, nouvelAnEvent];
+
+/** The festive event whose menu is served on a booking date (YYYY-MM-DD), if any. */
+export const getFestiveEventForDate = (date: string) =>
+  festiveEvents.find((event) =>
+    event.prices.some((price) => price.dates.includes(date)),
+  );
