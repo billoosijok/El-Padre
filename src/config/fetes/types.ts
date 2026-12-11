@@ -37,6 +37,8 @@ export interface FestiveTheme {
   accent: string;
   /** Accent used on the dark surfaces, when `accent` is too dark to read there. */
   accentOnDark?: string;
+  /** Colour of the vegetarian tag in the menu section. Defaults to a dark green. */
+  veggie?: string;
   ornament: "snowflake" | "star";
 }
 

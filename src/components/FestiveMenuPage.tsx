@@ -244,6 +244,7 @@ export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
   const onDarkText = { color: onDark };
   const onDarkBg = { backgroundColor: onDark };
   const headingText = { color: theme.heading ?? theme.ink };
+  const veggieColor = theme.veggie ?? "#065f46";
 
   return (
     <DefaultLayout homeTreatment>
@@ -365,7 +366,13 @@ export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
                       <p className="font-lato font-bold text-lg tracking-wide">
                         {dish.name[language]}
                         {dish.veggie && (
-                          <span className="ml-3 align-middle inline-block text-[10px] uppercase tracking-[0.15em] font-bold text-emerald-800 border border-emerald-800/40 px-2 py-0.5">
+                          <span
+                            className="ml-3 align-middle inline-block text-[10px] uppercase tracking-[0.15em] font-bold border px-2 py-0.5"
+                            style={{
+                              color: veggieColor,
+                              borderColor: `${veggieColor}66`,
+                            }}
+                          >
                             {goodLabel("festive_veggie")}
                           </span>
                         )}

@@ -85,6 +85,27 @@ const TERRACE_ONLY_EVENINGS: Record<string, keyof typeof labels> = {
   "2026-12-05": "booking_notice_terrace_only",
 };
 
+// Deep link: `?date=YYYY-MM-DD` preselects the booking date, on the reservation
+// page (/reservation?date=2026-12-24) or with the modal (/?date=2026-12-24#reservation).
+// Anything malformed, impossible or already past is ignored.
+function getDateFromUrl(): string {
+  if (typeof window === "undefined") return "";
+  const value = new URLSearchParams(window.location.search).get("date") ?? "";
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  const [y, m, d] = value.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  const isRealDate =
+    date.getFullYear() === y &&
+    date.getMonth() === m - 1 &&
+    date.getDate() === d;
+  const startOfToday = new Date();
+
+  startOfToday.setHours(0, 0, 0, 0);
+
+  return isRealDate && date >= startOfToday ? value : "";
+}
+
 type Step = "form" | "preorder" | "success";
 type SeatingPreference = "interieur" | "terrasse" | "";
 
@@ -209,16 +230,16 @@ export function BookingForm() {
   const [submitting, setSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState<FormData>({
+  const [form, setForm] = useState<FormData>(() => ({
     name: "",
-    date: "",
+    date: getDateFromUrl(),
     adultsCount: "2",
     childrenCount: "0",
     seatingPreference: "",
     notes: "",
     phone: "",
     email: "",
-  });
+  }));
 
   const [services, setServices] = useState<BookingService[]>([]);
   const [configLoaded, setConfigLoaded] = useState(false);
@@ -570,9 +591,11 @@ export function BookingForm() {
               <motion.div
                 key={festiveEvent.id}
                 animate={{ opacity: 1, y: 0 }}
-                className="relative overflow-hidden rounded-sm px-4 py-3 flex flex-col gap-1.5"
+                className="relative overflow-hidden rounded-sm border px-4 py-3 flex flex-col gap-1.5"
                 initial={{ opacity: 0, y: 6 }}
                 style={{
+                  // The border keeps a dark-paper card distinct from the dark form.
+                  borderColor: `${festiveEvent.theme.accent}66`,
                   backgroundColor: festiveEvent.theme.paper,
                   color: festiveEvent.theme.ink,
                 }}
