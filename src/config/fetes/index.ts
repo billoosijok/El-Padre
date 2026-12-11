@@ -42,7 +42,7 @@ export const nouvelAnEvent: FestiveEvent = {
   menu: nouvelAnMenu,
   prices: [
     { amount: "75 €", dates: ["2026-12-31"], titleKey: "nouvel_an_price_eve_title", detailKey: "nouvel_an_price_eve_detail" },
-    { amount: "55 €", dates: ["2026-12-31", "2027-01-01"], titleKey: "nouvel_an_price_day_title", detailKey: "nouvel_an_price_day_detail" },
+    { amount: "50 €", dates: ["2026-12-31", "2027-01-01"], titleKey: "nouvel_an_price_day_title", detailKey: "nouvel_an_price_day_detail" },
   ],
   theme: {
     // Black and gold, from the New Year's Eve flyer.
