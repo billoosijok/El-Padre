@@ -18,6 +18,7 @@ import {
   getSortedCountryGroups,
 } from "@/config/countryDialCodes";
 import { getFestiveEventForDate } from "@/config/fetes";
+import { Ornament } from "@/components/FestiveOrnament";
 
 const API_URL = `${DISHTRIBUTER_API_BASE}/public/bookings`;
 const CONFIG_URL = `${DISHTRIBUTER_API_BASE}/public/config`;
@@ -569,40 +570,63 @@ export function BookingForm() {
               <motion.div
                 key={festiveEvent.id}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex flex-col gap-2 bg-padre-primary/10 border border-padre-primary/30 rounded-sm p-4"
+                className="relative overflow-hidden rounded-sm px-4 py-3 flex flex-col gap-1.5"
                 initial={{ opacity: 0, y: 6 }}
+                style={{
+                  backgroundColor: festiveEvent.theme.paper,
+                  color: festiveEvent.theme.ink,
+                }}
               >
-                <p className="font-cormorant text-xl text-padre-primary leading-tight">
-                  {goodLabel(festiveEvent.labels.title)}
-                </p>
-                <p className="font-lato text-sm text-gray-300 leading-relaxed">
+                <Ornament
+                  className="pointer-events-none absolute -bottom-5 -right-5 opacity-15"
+                  kind={festiveEvent.theme.ornament}
+                  size={84}
+                  style={{ color: festiveEvent.theme.accent }}
+                />
+                <div className="relative flex items-baseline justify-between gap-4">
+                  <p
+                    className="font-cormorant italic font-bold text-2xl leading-none"
+                    style={{
+                      color:
+                        festiveEvent.theme.heading ?? festiveEvent.theme.ink,
+                    }}
+                  >
+                    {goodLabel(festiveEvent.labels.title)}
+                  </p>
+                  <a
+                    className="shrink-0 font-lato text-[11px] uppercase tracking-[0.12em] font-bold underline underline-offset-4 hover:opacity-70 transition-opacity"
+                    href={getLocalizedPath(festiveEvent.path)}
+                    rel="noopener"
+                    style={{
+                      color:
+                        festiveEvent.theme.heading ?? festiveEvent.theme.ink,
+                    }}
+                    target="_blank"
+                  >
+                    {goodLabel("banner_menu_cta")} →
+                  </a>
+                </div>
+                <p className="relative font-lato text-xs italic opacity-80">
                   {goodLabel("booking_notice_festive_menu")}
                 </p>
-                <ul className="flex flex-col gap-1">
+                <ul className="relative flex flex-col gap-0.5">
                   {festiveEvent.prices
                     .filter((price) => price.dates.includes(form.date))
                     .map((price) => (
                       <li
                         key={price.titleKey}
-                        className="flex justify-between gap-4 font-lato text-sm"
+                        className="flex items-baseline justify-between gap-4 font-lato text-sm"
                       >
-                        <span className="text-gray-300">
-                          {goodLabel(price.titleKey)}
-                        </span>
-                        <span className="text-white font-bold whitespace-nowrap">
-                          {price.amount} {goodLabel("festive_per_person")}
+                        <span>{goodLabel(price.titleKey)}</span>
+                        <span className="whitespace-nowrap font-bold">
+                          {price.amount}{" "}
+                          <span className="text-xs font-normal opacity-70">
+                            {goodLabel("festive_per_person")}
+                          </span>
                         </span>
                       </li>
                     ))}
                 </ul>
-                <a
-                  className="self-start font-lato text-sm text-padre-primary underline underline-offset-4 hover:text-white transition-colors"
-                  href={getLocalizedPath(festiveEvent.path)}
-                  rel="noopener"
-                  target="_blank"
-                >
-                  {goodLabel("banner_menu_cta")} →
-                </a>
               </motion.div>
             )}
 

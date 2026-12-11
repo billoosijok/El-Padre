@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@heroui/button";
 import { motion } from "framer-motion";
@@ -9,6 +8,7 @@ import { ChevronDownIcon } from "@/components/icons";
 import { useI18n } from "@/hooks/useTranslations";
 import { useReservation } from "@/context/ReservationContext";
 import type { FestiveEvent } from "@/config/fetes";
+import { Ornament } from "@/components/FestiveOrnament";
 
 const scrollToMenu = () => {
   const el = document.getElementById("menu");
@@ -18,58 +18,10 @@ const scrollToMenu = () => {
   }
 };
 
-interface OrnamentProps {
-  kind: FestiveEvent["theme"]["ornament"];
-  className?: string;
-  size?: number;
-  style?: CSSProperties;
-}
-
-const Ornament = ({ kind, className = "", size, style }: OrnamentProps) => {
-  if (kind === "star") {
-    return (
-      <svg
-        aria-hidden="true"
-        className={className}
-        fill="currentColor"
-        height={size}
-        style={style}
-        viewBox="0 0 48 48"
-        width={size}
-      >
-        <path d="M24 3l5.6 13.4L44 17.6l-11 9.5 3.4 14.2L24 33.8l-12.4 7.5L15 27.1 4 17.6l14.4-1.2z" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg
-      aria-hidden="true"
-      className={className}
-      fill="none"
-      height={size}
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeWidth={1.2}
-      style={style}
-      viewBox="0 0 48 48"
-      width={size}
-    >
-      {[0, 60, 120].map((deg) => (
-        <g key={deg} transform={`rotate(${deg} 24 24)`}>
-          <line x1="24" x2="24" y1="2" y2="46" />
-          <polyline points="18,8 24,13 30,8" />
-          <polyline points="18,40 24,35 30,40" />
-        </g>
-      ))}
-      <circle cx="24" cy="24" r="3" />
-    </svg>
-  );
-};
-
 /** Ornaments hanging on thin threads, echoing the printed flyers. */
 const HangingOrnaments = ({ event }: { event: FestiveEvent }) => {
-  const { accent, ornament } = event.theme;
+  const { ornament } = event.theme;
+  const accent = event.theme.accentOnDark ?? event.theme.accent;
   const isStar = ornament === "star";
   const items = [
     { left: "6%", drop: 90, size: 46, delay: 0 },
@@ -110,6 +62,170 @@ const HangingOrnaments = ({ event }: { event: FestiveEvent }) => {
   );
 };
 
+/** Small deterministic PRNG so the scattered decor is identical on every render. */
+const seeded = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+/** Confetti of stars across the whole section, as on the New Year flyer. */
+const STAR_FIELD = (() => {
+  const rand = seeded(2027);
+
+  return Array.from({ length: 90 }, (_, i) => {
+    const left = rand() * 100;
+    // Keep the reading column calm: stars behind the text are smaller and fainter.
+    const behindText = left > 22 && left < 78;
+
+    return {
+      left,
+      top: rand() * 100,
+      size: behindText ? 9 + rand() * 12 : 14 + rand() * 30,
+      opacity: behindText ? 0.14 + rand() * 0.1 : 0.3 + rand() * 0.35,
+      rotate: rand() * 72,
+      twinkle: i % 4 === 0,
+      delay: rand() * 4,
+    };
+  });
+})();
+
+/** Valance of snowflakes on threads along the top edge, as on the Christmas flyer. */
+const SNOW_GARLAND = (() => {
+  const rand = seeded(2026);
+  const count = 15;
+
+  return Array.from({ length: count }, (_, i) => {
+    const x = i / (count - 1); // 0 → 1 across the section
+    const edge = Math.abs(x - 0.5) * 2; // 0 at the centre, 1 at the edges
+
+    return {
+      left: 3 + x * 94,
+      // Longer threads towards the edges so the heading stays clear.
+      drop: 24 + edge * 130 + rand() * 60,
+      size: 28 + rand() * 30,
+      opacity: 0.5 + edge * 0.35,
+      delay: rand() * 3,
+    };
+  });
+})();
+
+/** Loose snowfall down both margins, clear of the reading column. */
+const SNOW_DRIFT = (() => {
+  const rand = seeded(1224);
+
+  return Array.from({ length: 26 }, (_, i) => {
+    const side = rand() * 20; // distance from the nearest edge, in %
+
+    return {
+      left: i % 2 ? side : 100 - side,
+      top: 14 + rand() * 84,
+      size: 14 + rand() * 34,
+      opacity: 0.16 + rand() * 0.26,
+      rotate: rand() * 60,
+    };
+  });
+})();
+
+/** Decor behind the menu section, on its flat paper colour. */
+const MenuBackdrop = ({ theme }: { theme: FestiveEvent["theme"] }) => {
+  const { accent, ornament } = theme;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      {ornament === "star" ? (
+        STAR_FIELD.map((star, i) => (
+          <motion.div
+            key={i}
+            animate={
+              star.twinkle
+                ? { opacity: [star.opacity, star.opacity * 0.3, star.opacity] }
+                : undefined
+            }
+            className="absolute"
+            style={{
+              left: `${star.left}%`,
+              top: `${star.top}%`,
+              opacity: star.opacity,
+              rotate: star.rotate,
+              color: accent,
+            }}
+            transition={{
+              duration: 4.5,
+              delay: star.delay,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          >
+            <Ornament kind="star" size={star.size} />
+          </motion.div>
+        ))
+      ) : (
+        <>
+          {SNOW_GARLAND.map((flake, i) => (
+            <motion.div
+              key={i}
+              animate={{ rotate: [-2.5, 2.5, -2.5] }}
+              // Every other thread is dropped on phones so the valance isn't crowded.
+              className={`absolute top-0 -translate-x-1/2 flex-col items-center origin-top ${
+                i % 2 ? "hidden sm:flex" : "flex"
+              }`}
+              style={{ left: `${flake.left}%`, opacity: flake.opacity }}
+              transition={{
+                duration: 7,
+                delay: flake.delay,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+            >
+              <div
+                className="w-px"
+                style={{ height: flake.drop, backgroundColor: accent }}
+              />
+              <Ornament
+                kind="snowflake"
+                size={flake.size}
+                style={{ color: accent }}
+              />
+            </motion.div>
+          ))}
+          {SNOW_DRIFT.map((flake, i) => (
+            <Ornament
+              key={i}
+              className={`absolute ${i % 3 === 0 ? "" : "hidden md:block"}`}
+              kind="snowflake"
+              size={flake.size}
+              style={{
+                left: `${flake.left}%`,
+                top: `${flake.top}%`,
+                opacity: flake.opacity,
+                color: accent,
+                transform: `translate(-50%, -50%) rotate(${flake.rotate}deg)`,
+              }}
+            />
+          ))}
+          <Ornament
+            className="absolute -bottom-16 -right-20 w-80 h-80"
+            kind="snowflake"
+            style={{ color: accent, opacity: 0.18 }}
+          />
+          <Ornament
+            className="absolute top-[42%] -left-24 w-64 h-64"
+            kind="snowflake"
+            style={{ color: accent, opacity: 0.12 }}
+          />
+        </>
+      )}
+    </div>
+  );
+};
+
 export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
   const { goodLabel, getLocalizedPath, language } = useI18n();
   const { openReservation } = useReservation();
@@ -121,8 +237,13 @@ export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
     detail: goodLabel(p.detailKey),
   }));
 
+  // `accent*` sits on the paper section, `onDark*` on the hero, prices and CTA.
   const accentText = { color: theme.accent };
   const accentBg = { backgroundColor: theme.accent };
+  const onDark = theme.accentOnDark ?? theme.accent;
+  const onDarkText = { color: onDark };
+  const onDarkBg = { backgroundColor: onDark };
+  const headingText = { color: theme.heading ?? theme.ink };
 
   return (
     <DefaultLayout homeTreatment>
@@ -148,21 +269,21 @@ export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
         <div className="relative z-10 text-center px-6 flex flex-col items-center gap-6">
           <span
             className="uppercase tracking-[0.3em] text-xs md:text-sm font-bold"
-            style={accentText}
+            style={onDarkText}
           >
             {goodLabel(labels.kicker)}
           </span>
           <h1 className="text-6xl md:text-8xl font-cormorant italic text-white leading-none">
             {goodLabel(labels.title)}
           </h1>
-          <div className="h-[1px] w-24" style={accentBg} />
+          <div className="h-[1px] w-24" style={onDarkBg} />
           <p className="max-w-xl text-lg md:text-xl font-lato text-gray-300 leading-relaxed">
             {goodLabel(labels.subtitle)}
           </p>
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-8 font-cormorant text-2xl md:text-3xl text-white">
             {prices.map((p) => (
               <span key={p.amount}>
-                <span style={accentText}>{p.amount}</span>{" "}
+                <span style={onDarkText}>{p.amount}</span>{" "}
                 <span className="text-gray-300 text-lg md:text-xl">
                   · {p.title}
                 </span>
@@ -192,20 +313,13 @@ export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
 
       {/* §2 — The menu */}
       <section
-        className="relative py-24 md:py-32 px-6 overflow-hidden"
+        className={`relative px-6 overflow-hidden pb-24 md:pb-32 ${
+          theme.ornament === "snowflake" ? "pt-40 md:pt-52" : "pt-24 md:pt-32"
+        }`}
         id="menu"
         style={{ backgroundColor: theme.paper, color: theme.ink }}
       >
-        <Ornament
-          className="absolute -top-10 -left-10 w-56 h-56"
-          kind={theme.ornament}
-          style={{ color: theme.accent, opacity: 0.2 }}
-        />
-        <Ornament
-          className="absolute bottom-10 -right-16 w-72 h-72"
-          kind={theme.ornament}
-          style={{ color: theme.accent, opacity: 0.2 }}
-        />
+        <MenuBackdrop theme={theme} />
 
         <div className="relative max-w-3xl mx-auto">
           <div className="text-center mb-16">
@@ -217,7 +331,7 @@ export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
             </h3>
             <h2
               className="text-5xl md:text-7xl font-cormorant italic"
-              style={{ color: theme.ink }}
+              style={headingText}
             >
               {goodLabel(labels.title)}
             </h2>
@@ -236,7 +350,7 @@ export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
                 <div className="flex items-center gap-4 mb-8">
                   <h3
                     className="font-cormorant uppercase tracking-[0.15em] text-3xl md:text-4xl whitespace-nowrap"
-                    style={{ color: theme.ink }}
+                    style={headingText}
                   >
                     {goodLabel(course.titleKey)}
                   </h3>
@@ -276,7 +390,7 @@ export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
         <div className="max-w-4xl mx-auto text-center">
           <h3
             className="text-sm uppercase tracking-[0.2em] mb-12 font-bold"
-            style={accentText}
+            style={onDarkText}
           >
             {goodLabel("festive_prices_kicker")}
           </h3>
@@ -285,9 +399,9 @@ export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
               <div
                 key={p.amount}
                 className="border px-8 py-10 flex flex-col items-center gap-3"
-                style={{ borderColor: `${theme.accent}66` }}
+                style={{ borderColor: `${onDark}66` }}
               >
-                <span className="font-cormorant text-6xl" style={accentText}>
+                <span className="font-cormorant text-6xl" style={onDarkText}>
                   {p.amount}
                   <span className="text-xl text-gray-400 ml-2">
                     {goodLabel("festive_per_person")}
@@ -323,7 +437,7 @@ export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
             {goodLabel("or_call")}{" "}
             <Link
               className="hover:opacity-80 transition-opacity block md:inline text-xl mt-2 md:mt-0 font-cormorant"
-              style={accentText}
+              style={onDarkText}
               to={getLocalizedPath("/contact")}
             >
               04 68 32 40 11

@@ -29,10 +29,14 @@ export interface FestiveTheme {
   dark: string;
   /** Menu section background. */
   paper: string;
-  /** Headings and dish text on the paper background. */
+  /** Dish text on the paper background (and headings, unless `heading` is set). */
   ink: string;
+  /** Headings on the paper background. Defaults to `ink`. */
+  heading?: string;
   /** Accent: kickers, prices, dividers, ornaments. */
   accent: string;
+  /** Accent used on the dark surfaces, when `accent` is too dark to read there. */
+  accentOnDark?: string;
   ornament: "snowflake" | "star";
 }
 

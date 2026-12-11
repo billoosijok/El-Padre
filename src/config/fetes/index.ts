@@ -15,10 +15,12 @@ export const noelEvent: FestiveEvent = {
     { amount: "45 €", dates: ["2026-12-24", "2026-12-25"], titleKey: "noel_price_day_title", detailKey: "noel_price_day_detail" },
   ],
   theme: {
-    dark: "#0c1626",
-    paper: "#f3f1ec",
+    dark: "#6b0f15",
+    paper: "#f1f1ef",
     ink: "#1f3a5f",
-    accent: "#c59d5f",
+    heading: "#b0161d",
+    accent: "#b0161d",
+    accentOnDark: "#f3cf8a",
     ornament: "snowflake",
   },
   labels: {
