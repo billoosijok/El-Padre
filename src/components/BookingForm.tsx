@@ -46,10 +46,13 @@ const CLOSED_DATES: Record<string, { noticeKey?: keyof typeof labels }> = {
 // One-off evenings where only a fixed set of seatings is offered (Soir only).
 // `noticeKey` is a labels.json key shown as a warning once the date is picked.
 // `slotNotices` maps specific times (e.g., "19:30") to a labels.json key shown when selected.
+// `seatingMinutes` caps how long the table is held: picking a seating shows its
+// start–end window (e.g. 19h–21h), and other services stop at the first seating.
 const SPECIAL_DATES: Record<
   string,
   {
     times: string[];
+    seatingMinutes?: number;
     noticeKey?: keyof typeof labels;
     slotNotices?: Record<string, keyof typeof labels>;
   }
@@ -76,6 +79,9 @@ const SPECIAL_DATES: Record<
       "21:00": "booking_notice_inside_only_2100",
     },
   },
+  // Christmas Eve and New Year's Eve: three 2-hour seatings.
+  "2026-12-24": { times: ["17:00", "19:00", "21:00"], seatingMinutes: 120 },
+  "2026-12-31": { times: ["17:00", "19:00", "21:00"], seatingMinutes: 120 },
 };
 
 // Evenings where only terrace seating can be booked for the Soir service.
@@ -90,8 +96,13 @@ const TERRACE_ONLY_EVENINGS: Record<string, keyof typeof labels> = {
 // Anything malformed, impossible or already past is ignored.
 function getDateFromUrl(): string {
   if (typeof window === "undefined") return "";
-  const value = new URLSearchParams(window.location.search).get("date") ?? "";
 
+  return validBookingDate(
+    new URLSearchParams(window.location.search).get("date") ?? "",
+  );
+}
+
+function validBookingDate(value: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
   const [y, m, d] = value.split("-").map(Number);
   const date = new Date(y, m - 1, d);
@@ -160,6 +171,17 @@ const toMinutes = (t: string) => {
 };
 const pad = (n: number) => String(n).padStart(2, "0");
 
+const isSoir = (service: { id: string; name: string }) =>
+  service.name.toLowerCase() === "soir" || service.id === SOIR_SERVICE_ID;
+
+// "19:00" -> "19h" in French ("19h30" with minutes), unchanged elsewhere.
+const formatTime = (time: string, language: string) => {
+  if (language !== "fr") return time;
+  const [h, m] = time.split(":");
+
+  return `${Number(h)}h${m === "00" ? "" : m}`;
+};
+
 function buildServiceSlots(
   service: BookingService,
   dateStr: string,
@@ -175,10 +197,7 @@ function buildServiceSlots(
   // Special evenings replace Soir's configured window with a fixed seating
   // list. Every other service (Brunch, Midi, ...) keeps its normal hours.
   const special = SPECIAL_DATES[dateStr];
-  const isSoirService =
-    service.name.toLowerCase() === "soir" || service.id === SOIR_SERVICE_ID;
-
-  if (special && isSoirService) {
+  if (special && isSoir(service)) {
     for (const time of special.times) {
       const [sh, sm] = time.split(":").map(Number);
       const slotDate = new Date(y, mo - 1, d, sh, sm);
@@ -200,7 +219,12 @@ function buildServiceSlots(
   if (range && service.intervalMinutes >= 1) {
     const start = toMinutes(range.startTime);
     // The last bookable slot is one service interval before endTime (e.g., 11:15 for 11:30 endTime with 15m interval).
-    const end = toMinutes(range.endTime) - service.intervalMinutes;
+    let end = toMinutes(range.endTime) - service.intervalMinutes;
+
+    // On fixed-seating evenings no other service may run into the seatings.
+    if (special?.seatingMinutes) {
+      end = Math.min(end, toMinutes(special.times[0]) - 1);
+    }
 
     for (let m = start; m <= end; m += service.intervalMinutes) {
       const slotDate = new Date(y, mo - 1, d, Math.floor(m / 60), m % 60);
@@ -224,7 +248,7 @@ const inputClass = {
   input: "placeholder:text-neutral-500",
 };
 
-export function BookingForm() {
+export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
   const { goodLabel, language, getLocalizedPath } = useI18n();
   const [step, setStep] = useState<Step>("form");
   const [submitting, setSubmitting] = useState(false);
@@ -232,7 +256,8 @@ export function BookingForm() {
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<FormData>(() => ({
     name: "",
-    date: getDateFromUrl(),
+    // A date handed over by the button that opened the form wins over the URL.
+    date: (initialDate && validBookingDate(initialDate)) || getDateFromUrl(),
     adultsCount: "2",
     childrenCount: "0",
     seatingPreference: "",
@@ -317,11 +342,36 @@ export function BookingForm() {
   const terraceOnlyNoticeKey =
     form.date &&
     selectedService &&
-    (selectedService.name.toLowerCase() === "soir" ||
-      selectedService.id === SOIR_SERVICE_ID)
+    isSoir(selectedService)
       ? TERRACE_ONLY_EVENINGS[form.date]
       : undefined;
   const isTerraceOnly = Boolean(terraceOnlyNoticeKey);
+
+  // Fixed-length seating (e.g. 19:00 -> 21:00) for the picked evening slot.
+  const seatingMinutes =
+    selectedTime && selectedService && isSoir(selectedService)
+      ? SPECIAL_DATES[form.date]?.seatingMinutes
+      : undefined;
+  const seatingWindow = seatingMinutes
+    ? (() => {
+        const endMinutes = (toMinutes(selectedTime) + seatingMinutes) % 1440;
+
+        return {
+          start: formatTime(selectedTime, language),
+          end: formatTime(
+            `${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}`,
+            language,
+          ),
+        };
+      })()
+    : undefined;
+  const slotNotice = seatingWindow
+    ? goodLabel("booking_notice_seating_window")
+        .replace("{start}", seatingWindow.start)
+        .replace("{end}", seatingWindow.end)
+    : specialSlotNoticeKey
+      ? goodLabel(specialSlotNoticeKey)
+      : undefined;
 
   useEffect(() => {
     if (isInsideOnly && form.seatingPreference === "terrasse") {
@@ -711,8 +761,9 @@ export function BookingForm() {
                       </div>
                     ))}
 
-                    {specialSlotNoticeKey && (
+                    {slotNotice && (
                       <motion.div
+                        key={slotNotice}
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
@@ -734,7 +785,7 @@ export function BookingForm() {
                           />
                         </svg>
                         <p className="font-lato text-sm text-padre-primary leading-relaxed">
-                          {goodLabel(specialSlotNoticeKey)}
+                          {slotNotice}
                         </p>
                       </motion.div>
                     )}
@@ -1085,7 +1136,9 @@ export function BookingForm() {
                       {
                         key: "time",
                         label: goodLabel("booking_time_label"),
-                        value: selectedTime,
+                        value: seatingWindow
+                          ? `${seatingWindow.start} – ${seatingWindow.end}`
+                          : selectedTime,
                       },
                     ]
                   : []),

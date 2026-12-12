@@ -844,6 +844,11 @@
     "en": "A special festive menu is served on this date.",
     "es": "En esta fecha se ofrece un menú festivo especial."
   },
+  "booking_notice_seating_window": {
+    "fr": "Afin d'accueillir tous nos convives, votre table vous est réservée de {start} à {end}.",
+    "en": "So that we can welcome all our guests, your table is reserved from {start} to {end}.",
+    "es": "Para poder recibir a todos nuestros comensales, su mesa queda reservada de {start} a {end}."
+  },
   "booking_success_details": {
     "fr": "Récapitulatif",
     "en": "Summary",

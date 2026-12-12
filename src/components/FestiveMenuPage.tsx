@@ -7,7 +7,7 @@ import { SEO } from "@/components/SEO";
 import { ChevronDownIcon } from "@/components/icons";
 import { useI18n } from "@/hooks/useTranslations";
 import { useReservation } from "@/context/ReservationContext";
-import type { FestiveEvent } from "@/config/fetes";
+import { getNextFestiveDate, type FestiveEvent } from "@/config/fetes";
 import { Ornament } from "@/components/FestiveOrnament";
 
 const scrollToMenu = () => {
@@ -228,7 +228,9 @@ const MenuBackdrop = ({ theme }: { theme: FestiveEvent["theme"] }) => {
 
 export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
   const { goodLabel, getLocalizedPath, language } = useI18n();
-  const { openReservation } = useReservation();
+  const { openReservationFor } = useReservation();
+  // "Réserver" opens the form on the event's next date (e.g. 24/12, then 25/12).
+  const reserve = () => openReservationFor(getNextFestiveDate(event));
   const { theme, labels } = event;
 
   const prices = event.prices.map((p) => ({
@@ -294,7 +296,7 @@ export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
           <Button
             className="btn-ghost mt-4 px-10 py-6 text-lg hover:scale-105"
             variant="bordered"
-            onPress={openReservation}
+            onPress={reserve}
           >
             {goodLabel("reserve")}
           </Button>
@@ -436,7 +438,7 @@ export const FestiveMenuPage = ({ event }: { event: FestiveEvent }) => {
           <Button
             className="btn-ghost px-12 py-6 text-lg hover:scale-105"
             variant="bordered"
-            onPress={openReservation}
+            onPress={reserve}
           >
             {goodLabel("reserve")}
           </Button>

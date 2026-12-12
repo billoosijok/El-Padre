@@ -5,6 +5,8 @@ import { BookingForm } from "@/components/BookingForm";
 
 interface ReservationContextType {
     openReservation: () => void;
+    /** Opens the form with a date (YYYY-MM-DD) already selected. */
+    openReservationFor: (date?: string) => void;
     closeReservation: () => void;
     isOpen: boolean;
 }
@@ -14,6 +16,7 @@ const ReservationContext = createContext<ReservationContextType | undefined>(und
 export function ReservationProvider({ children }: { children: ReactNode }) {
     const [isOpen, setIsOpen] = useState(false);
     const [formKey, setFormKey] = useState(0);
+    const [initialDate, setInitialDate] = useState<string | undefined>();
     const { goodLabel } = useI18n();
 
     useEffect(() => {
@@ -29,7 +32,8 @@ export function ReservationProvider({ children }: { children: ReactNode }) {
         return () => window.removeEventListener("hashchange", handleHashChange);
     }, []);
 
-    const openReservation = () => {
+    const openReservationFor = (date?: string) => {
+        setInitialDate(date);
         setFormKey((k) => k + 1);
         if (window.location.hash !== "#reservation") {
             window.location.hash = "reservation";
@@ -37,6 +41,9 @@ export function ReservationProvider({ children }: { children: ReactNode }) {
             setIsOpen(true);
         }
     };
+
+    // Callers pass this straight to onPress/onClick, so it must ignore the event.
+    const openReservation = () => openReservationFor();
 
     const closeReservation = () => {
         if (window.location.hash === "#reservation") {
@@ -55,7 +62,7 @@ export function ReservationProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <ReservationContext.Provider value={{ openReservation, closeReservation, isOpen }}>
+        <ReservationContext.Provider value={{ openReservation, openReservationFor, closeReservation, isOpen }}>
             {children}
             <Modal
                 isOpen={isOpen}
@@ -80,7 +87,7 @@ export function ReservationProvider({ children }: { children: ReactNode }) {
                                 {goodLabel("reserve")}
                             </ModalHeader>
                             <ModalBody>
-                                <BookingForm key={formKey} />
+                                <BookingForm key={formKey} initialDate={initialDate} />
                             </ModalBody>
                         </>
                     )}

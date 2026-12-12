@@ -73,3 +73,17 @@ export const getFestiveEventForDate = (date: string) =>
   festiveEvents.find((event) =>
     event.prices.some((price) => price.dates.includes(date)),
   );
+
+/**
+ * The first date of the event that hasn't passed yet (YYYY-MM-DD), used to
+ * preselect the booking date from the event's page.
+ */
+export const getNextFestiveDate = (event: FestiveEvent, now: Date = new Date()) => {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+  return event.prices
+    .flatMap((price) => price.dates)
+    .sort()
+    .find((date) => date >= today);
+};
