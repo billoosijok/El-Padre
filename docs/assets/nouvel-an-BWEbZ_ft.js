@@ -1,0 +1,1 @@
+import{j as e,k as o}from"./index-CsZQQ-Xn.js";import{F as t}from"./FestiveMenuPage-DCpGw7gp.js";import"./default-tMcK4LFo.js";import"./Logo-DS7CnJF1.js";import"./SEO-t5QYHpf3.js";const p=()=>e.jsx(t,{event:o});export{p as NouvelAnPage};

@@ -34,7 +34,10 @@ function getLeadMinutes(serviceName: string): number {
     : DEFAULT_LEAD_MINUTES;
 }
 
-const SOIR_SERVICE_ID = "d6b2a753-d410-48e1-86b3-f3a9bc659cc0";
+// The evening service ("Dîner", formerly "Soir"). The old Soir id now belongs
+// to the weekend-only "Tapas" afternoon service, so it must not be used here.
+const SOIR_SERVICE_ID = "f9e16ad1-aa34-47d4-b23e-3affa108e25a";
+const SOIR_SERVICE_NAMES = ["soir", "dîner", "diner"];
 
 // Dates the venue is exceptionally closed: no service is bookable and the form
 // refuses to submit. `noticeKey` overrides the default closure message.
@@ -172,7 +175,8 @@ const toMinutes = (t: string) => {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 const isSoir = (service: { id: string; name: string }) =>
-  service.name.toLowerCase() === "soir" || service.id === SOIR_SERVICE_ID;
+  service.id === SOIR_SERVICE_ID ||
+  SOIR_SERVICE_NAMES.includes(service.name.trim().toLowerCase());
 
 // "19:00" -> "19h" in French ("19h30" with minutes), unchanged elsewhere.
 const formatTime = (time: string, language: string) => {
