@@ -93,7 +93,7 @@ export default function ReviewsPage() {
   }, []);
 
   const getRedirectUrl = () => {
-    if (tripAdvisorUrl && Math.random() < 0.51) {
+    if (tripAdvisorUrl && Math.random() < 0.7) {
       return tripAdvisorUrl;
     }
     return googleUrl || "https://g.page/r/CfG_i_X8_g2JEBM/review";
