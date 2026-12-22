@@ -840,9 +840,9 @@
     "es": "Esa noche, solo se pueden reservar plazas en la terraza."
   },
   "booking_notice_festive_menu": {
-    "fr": "Un menu de fête est proposé à cette date.",
-    "en": "A special festive menu is served on this date.",
-    "es": "En esta fecha se ofrece un menú festivo especial."
+    "fr": "Un menu de fête est proposé à cette date. Notre carte habituelle ne sera pas proposée.",
+    "en": "A special festive menu is served on this date. Our regular menu will not be offered.",
+    "es": "En esta fecha se ofrece un menú festivo especial. Nuestra carta habitual no se ofrecerá."
   },
   "booking_notice_seating_window": {
     "fr": "Afin d'accueillir tous nos convives, votre table vous est réservée de {start} à {end}.",
