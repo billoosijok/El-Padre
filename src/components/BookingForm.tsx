@@ -19,6 +19,10 @@ import {
 } from "@/config/countryDialCodes";
 import { getFestiveEventForDate } from "@/config/fetes";
 import { Ornament } from "@/components/FestiveOrnament";
+import {
+  getAttributionTag,
+  trackBookingConversion,
+} from "@/config/attribution";
 
 const API_URL = `${DISHTRIBUTER_API_BASE}/public/bookings`;
 const CONFIG_URL = `${DISHTRIBUTER_API_BASE}/public/config`;
@@ -489,6 +493,16 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
       combinedNotes = rawNotes ? `[Terrasse] ${rawNotes}` : "[Terrasse]";
     }
 
+    // Booking source from the UTM link the guest arrived on, e.g.
+    // `[Source: instagram]`, so staff see it in the dashboard.
+    const sourceTag = getAttributionTag();
+
+    if (sourceTag) {
+      combinedNotes = combinedNotes
+        ? `${sourceTag} ${combinedNotes}`
+        : sourceTag;
+    }
+
     try {
       const res = await fetch(API_URL, {
         method: "POST",
@@ -510,6 +524,12 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.error || goodLabel("booking_error_generic"));
       }
+      trackBookingConversion({
+        guests: adults + children,
+        bookingDate: form.date,
+        serviceName: selectedService?.name,
+        preOrder: enablePreOrder,
+      });
       setStep("success");
     } catch (err) {
       setError(
