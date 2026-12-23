@@ -839,6 +839,16 @@
     "en": "That evening, only terrace seating is available for reservations.",
     "es": "Esa noche, solo se pueden reservar plazas en la terraza."
   },
+  "booking_notice_terrace_only_2100": {
+    "fr": "Pour le créneau de 21h, seules les places en terrasse sont disponibles à la réservation.",
+    "en": "For the 21:00 seating, only terrace seating is available for reservations.",
+    "es": "Para el turno de las 21:00, solo se pueden reservar plazas en la terraza."
+  },
+  "booking_notice_terrace_only_lunch": {
+    "fr": "Pour ce déjeuner, seules les places en terrasse sont disponibles à la réservation.",
+    "en": "For this lunch, only terrace seating is available for reservations.",
+    "es": "Para este almuerzo, solo se pueden reservar plazas en la terraza."
+  },
   "booking_notice_festive_menu": {
     "fr": "Un menu de fête est proposé à cette date. Notre carte habituelle ne sera pas proposée.",
     "en": "A special festive menu is served on this date. Our regular menu will not be offered.",

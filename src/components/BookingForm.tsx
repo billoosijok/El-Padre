@@ -43,6 +43,10 @@ function getLeadMinutes(serviceName: string): number {
 const SOIR_SERVICE_ID = "f9e16ad1-aa34-47d4-b23e-3affa108e25a";
 const SOIR_SERVICE_NAMES = ["soir", "dîner", "diner"];
 
+// The lunch service ("Déjeuner", formerly "Midi").
+const DEJEUNER_SERVICE_ID = "4d87d41c-1898-4c33-9a6a-27cd41850ffa";
+const DEJEUNER_SERVICE_NAMES = ["déjeuner", "dejeuner", "midi"];
+
 // Dates the venue is exceptionally closed: no service is bookable and the form
 // refuses to submit. `noticeKey` overrides the default closure message.
 const CLOSED_DATES: Record<string, { noticeKey?: keyof typeof labels }> = {
@@ -53,6 +57,7 @@ const CLOSED_DATES: Record<string, { noticeKey?: keyof typeof labels }> = {
 // One-off evenings where only a fixed set of seatings is offered (Soir only).
 // `noticeKey` is a labels.json key shown as a warning once the date is picked.
 // `slotNotices` maps specific times (e.g., "19:30") to a labels.json key shown when selected.
+// A key containing "inside_only" / "terrace_only" also locks the seating choice for that slot.
 // `seatingMinutes` caps how long the table is held: picking a seating shows its
 // start–end window (e.g. 19h–21h), and other services stop at the first seating.
 const SPECIAL_DATES: Record<
@@ -88,7 +93,12 @@ const SPECIAL_DATES: Record<
   },
   // Christmas Eve and New Year's Eve: three 2-hour seatings.
   "2026-12-24": { times: ["17:00", "19:00", "21:00"], seatingMinutes: 120 },
-  "2026-12-31": { times: ["17:00", "19:00", "21:00"], seatingMinutes: 120 },
+  // New Year's Eve: the interior is closed to bookings for the 21:00 seating.
+  "2026-12-31": {
+    times: ["17:00", "19:00", "21:00"],
+    seatingMinutes: 120,
+    slotNotices: { "21:00": "booking_notice_terrace_only_2100" },
+  },
 };
 
 // Evenings where only terrace seating can be booked for the Soir service.
@@ -96,6 +106,15 @@ const SPECIAL_DATES: Record<
 const TERRACE_ONLY_EVENINGS: Record<string, keyof typeof labels> = {
   // Saturday 5 December 2026
   "2026-12-05": "booking_notice_terrace_only",
+};
+
+// Lunches where the interior is closed to bookings: only terrace seating can
+// be booked for the Déjeuner service. Value is the labels.json key shown once
+// a Déjeuner slot is picked.
+const TERRACE_ONLY_LUNCHES: Record<string, keyof typeof labels> = {
+  // Christmas Eve and Christmas Day 2026
+  "2026-12-24": "booking_notice_terrace_only_lunch",
+  "2026-12-25": "booking_notice_terrace_only_lunch",
 };
 
 // Deep link: `?date=YYYY-MM-DD` preselects the booking date, on the reservation
@@ -181,6 +200,10 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const isSoir = (service: { id: string; name: string }) =>
   service.id === SOIR_SERVICE_ID ||
   SOIR_SERVICE_NAMES.includes(service.name.trim().toLowerCase());
+
+const isDejeuner = (service: { id: string; name: string }) =>
+  service.id === DEJEUNER_SERVICE_ID ||
+  DEJEUNER_SERVICE_NAMES.includes(service.name.trim().toLowerCase());
 
 // "19:00" -> "19h" in French ("19h30" with minutes), unchanged elsewhere.
 const formatTime = (time: string, language: string) => {
@@ -348,10 +371,15 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
 
   const selectedService = services.find((s) => s.id === selectedServiceId);
   const terraceOnlyNoticeKey =
-    form.date &&
-    selectedService &&
-    isSoir(selectedService)
-      ? TERRACE_ONLY_EVENINGS[form.date]
+    form.date && selectedService
+      ? isSoir(selectedService)
+        ? (TERRACE_ONLY_EVENINGS[form.date] ??
+          (specialSlotNoticeKey?.includes("terrace_only")
+            ? specialSlotNoticeKey
+            : undefined))
+        : isDejeuner(selectedService)
+          ? TERRACE_ONLY_LUNCHES[form.date]
+          : undefined
       : undefined;
   const isTerraceOnly = Boolean(terraceOnlyNoticeKey);
 
@@ -466,8 +494,8 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
       setError(goodLabel("booking_error_required"));
       return;
     }
-    if (isTerraceOnly && form.seatingPreference !== "terrasse") {
-      setError(goodLabel("booking_notice_terrace_only"));
+    if (terraceOnlyNoticeKey && form.seatingPreference !== "terrasse") {
+      setError(goodLabel(terraceOnlyNoticeKey));
       return;
     }
     if (isLargeGroup) {
