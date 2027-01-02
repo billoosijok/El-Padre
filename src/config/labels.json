@@ -785,9 +785,9 @@
     "es": "¡Solicitud recibida!"
   },
   "booking_success_message": {
-    "fr": "Votre demande de réservation a bien été reçue. Il ne s'agit pas encore d'une confirmation — nous vous contacterons rapidement pour confirmer votre table.",
-    "en": "Your reservation request has been received. This is not a confirmation yet — we'll contact you shortly to confirm your table.",
-    "es": "Hemos recibido tu solicitud de reserva. Todavía no es una confirmación — te contactaremos pronto para confirmar tu mesa."
+    "fr": "Votre demande de réservation a bien été reçue. Il ne s'agit pas encore d'une confirmation — le restaurant vous confirmera votre table par e-mail.",
+    "en": "Your reservation request has been received. This is not a confirmation yet — the restaurant will confirm your table by email.",
+    "es": "Hemos recibido tu solicitud de reserva. Todavía no es una confirmación — el restaurante te confirmará la mesa por correo electrónico."
   },
   "booking_time_label": {
     "fr": "Heure souhaitée",
@@ -904,105 +904,10 @@
     "en": "Please enter a valid phone number.",
     "es": "Por favor, introduzca un número de teléfono válido."
   },
-  "review_prompt_title": {
-    "fr": "Comment était votre expérience ?",
-    "en": "How was your experience?",
-    "es": "¿Cómo fue tu experiencia?"
-  },
-  "review_prompt_subtitle": {
-    "fr": "Votre avis compte énormément pour nous.",
-    "en": "Your feedback means the world to us.",
-    "es": "Tu opinión significa mucho para nosotros."
-  },
   "review_redirecting": {
     "fr": "Merci ! Redirection en cours...",
     "en": "Thank you! Redirecting...",
     "es": "¡Gracias! Redirigiendo..."
-  },
-  "review_feedback_title": {
-    "fr": "Aidez-nous à nous améliorer",
-    "en": "Help us improve",
-    "es": "Ayúdanos a mejorar"
-  },
-  "review_feedback_subtitle": {
-    "fr": "Dites-nous ce qui n'a pas été à la hauteur.",
-    "en": "Tell us what fell short.",
-    "es": "Cuéntanos qué no estuvo a la altura."
-  },
-  "review_feedback_subtitle_4star": {
-    "fr": "Dites-nous comment obtenir 5 étoiles lors de votre prochaine visite.",
-    "en": "Tell us how we can earn 5 stars during your next visit.",
-    "es": "Cuéntanos cómo podemos obtener 5 estrellas durante tu próxima visita."
-  },
-  "review_feedback_subtitle_1to3star": {
-    "fr": "Dites-nous ce qui n'a pas été à la hauteur de vos attentes.",
-    "en": "Tell us what fell short of your expectations.",
-    "es": "Cuéntanos qué no estuvo a la altura de tus expectativas."
-  },
-  "review_label_5star": {
-    "fr": "Satisfait !",
-    "en": "Satisfied!",
-    "es": "¡Satisfecho!"
-  },
-  "review_label_4star": {
-    "fr": "À améliorer",
-    "en": "Room to improve",
-    "es": "A mejorar"
-  },
-  "review_label_1to3star": {
-    "fr": "Pas satisfait",
-    "en": "Not satisfied",
-    "es": "No satisfecho"
-  },
-  "review_feedback_change_rating": {
-    "fr": "Modifier la note",
-    "en": "Change rating",
-    "es": "Cambiar calificación"
-  },
-  "review_feedback_back": {
-    "fr": "Retour",
-    "en": "Back",
-    "es": "Volver"
-  },
-  "review_confirm": {
-    "fr": "Valider",
-    "en": "Confirm",
-    "es": "Confirmar"
-  },
-  "review_feedback_placeholder": {
-    "fr": "Votre message...",
-    "en": "Your message...",
-    "es": "Tu mensaje..."
-  },
-  "review_feedback_email": {
-    "fr": "Email (facultatif)",
-    "en": "Email (optional)",
-    "es": "Email (opcional)"
-  },
-  "review_feedback_submit": {
-    "fr": "Envoyer",
-    "en": "Send",
-    "es": "Enviar"
-  },
-  "review_feedback_sending": {
-    "fr": "Envoi en cours...",
-    "en": "Sending...",
-    "es": "Enviando..."
-  },
-  "review_thanks_title": {
-    "fr": "Merci pour votre retour",
-    "en": "Thank you for your feedback",
-    "es": "Gracias por tu opinión"
-  },
-  "review_thanks_message": {
-    "fr": "Nous prenons votre message à cœur et travaillons à nous améliorer.",
-    "en": "We take your message to heart and are working to do better.",
-    "es": "Tomamos tu mensaje muy en serio y trabajamos para mejorar."
-  },
-  "review_error_required": {
-    "fr": "Veuillez écrire un message avant d'envoyer.",
-    "en": "Please write a message before sending.",
-    "es": "Por favor, escribe un mensaje antes de enviar."
   },
   "seo_reviews_title": {
     "fr": "Votre avis | El Padre Narbonne",
@@ -1243,5 +1148,55 @@
     "fr": "Sélectionner la langue",
     "en": "Select language",
     "es": "Seleccionar idioma"
+  },
+  "booking_paused_eyebrow": {
+    "fr": "Réservation par téléphone",
+    "en": "Booking by phone",
+    "es": "Reserva por teléfono"
+  },
+  "booking_paused_title": {
+    "fr": "La réservation en ligne est momentanément indisponible",
+    "en": "Online booking is temporarily unavailable",
+    "es": "La reserva en línea no está disponible temporalmente"
+  },
+  "booking_paused_text": {
+    "fr": "Pour réserver votre table, merci de nous appeler directement. Nous serons ravis de prendre votre réservation par téléphone.",
+    "en": "To book your table, please call us directly. We will be happy to take your reservation over the phone.",
+    "es": "Para reservar su mesa, llámenos directamente. Estaremos encantados de tomar su reserva por teléfono."
+  },
+  "booking_paused_cta": {
+    "fr": "Appeler le restaurant",
+    "en": "Call the restaurant",
+    "es": "Llamar al restaurante"
+  },
+  "booking_confirmed_title": {
+    "fr": "Réservation confirmée !",
+    "en": "Booking confirmed!",
+    "es": "¡Reserva confirmada!"
+  },
+  "booking_confirmed_message": {
+    "fr": "Votre table est réservée. Une confirmation vous est envoyée par e-mail.",
+    "en": "Your table is booked. A confirmation is on its way by email.",
+    "es": "Tu mesa está reservada. Te enviamos una confirmación por correo electrónico."
+  },
+  "booking_error_time": {
+    "fr": "Veuillez choisir une heure.",
+    "en": "Please choose a time.",
+    "es": "Por favor, elige una hora."
+  },
+  "booking_error_slot_taken": {
+    "fr": "Ce créneau n'est plus disponible. Merci d'en choisir un autre.",
+    "en": "That time is no longer available. Please choose another.",
+    "es": "Ese horario ya no está disponible. Por favor, elige otro."
+  },
+  "booking_error_check_details": {
+    "fr": "Merci de vérifier vos informations et de réessayer.",
+    "en": "Please check your details and try again.",
+    "es": "Por favor, revisa tus datos e inténtalo de nuevo."
+  },
+  "booking_error_rate_limited": {
+    "fr": "Un instant, s'il vous plaît. Merci de réessayer dans quelques secondes.",
+    "en": "One moment, please. Try again in a few seconds.",
+    "es": "Un momento, por favor. Inténtalo de nuevo en unos segundos."
   }
 }

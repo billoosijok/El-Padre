@@ -3,10 +3,12 @@ import { Input, Textarea } from "@heroui/input";
 import { Button } from "@heroui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { useI18n } from "@/hooks/useTranslations";
-import labels from "@/config/labels.json";
 import {
-  DISHTRIBUTER_API_BASE,
-  dishtributerHeaders,
+  DishtributerError,
+  createBooking,
+  getSlots,
+  type BookingStatus,
+  type Slot,
 } from "@/config/dishtributer";
 import {
   DEFAULT_COUNTRY_BY_LANGUAGE,
@@ -23,9 +25,10 @@ import {
   getAttributionTag,
   trackBookingConversion,
 } from "@/config/attribution";
-
-const API_URL = `${DISHTRIBUTER_API_BASE}/public/bookings`;
-const CONFIG_URL = `${DISHTRIBUTER_API_BASE}/public/config`;
+import {
+  RESERVATION_PHONE_DISPLAY,
+  RESERVATION_PHONE_HREF,
+} from "@/config/reservations";
 
 // Reservation lead times (in minutes) from current time.
 const DEFAULT_LEAD_MINUTES = 60; // 1 hour for standard services
@@ -37,85 +40,6 @@ function getLeadMinutes(serviceName: string): number {
     ? BRUNCH_LEAD_MINUTES
     : DEFAULT_LEAD_MINUTES;
 }
-
-// The evening service ("Dîner", formerly "Soir"). The old Soir id now belongs
-// to the weekend-only "Tapas" afternoon service, so it must not be used here.
-const SOIR_SERVICE_ID = "f9e16ad1-aa34-47d4-b23e-3affa108e25a";
-const SOIR_SERVICE_NAMES = ["soir", "dîner", "diner"];
-
-// The lunch service ("Déjeuner", formerly "Midi").
-const DEJEUNER_SERVICE_ID = "4d87d41c-1898-4c33-9a6a-27cd41850ffa";
-const DEJEUNER_SERVICE_NAMES = ["déjeuner", "dejeuner", "midi"];
-
-// Dates the venue is exceptionally closed: no service is bookable and the form
-// refuses to submit. `noticeKey` overrides the default closure message.
-const CLOSED_DATES: Record<string, { noticeKey?: keyof typeof labels }> = {
-  // Saturday 31 October 2026 — closed for bookings today.
-  "2026-10-31": {},
-};
-
-// One-off evenings where only a fixed set of seatings is offered (Soir only).
-// `noticeKey` is a labels.json key shown as a warning once the date is picked.
-// `slotNotices` maps specific times (e.g., "19:30") to a labels.json key shown when selected.
-// A key containing "inside_only" / "terrace_only" also locks the seating choice for that slot.
-// `seatingMinutes` caps how long the table is held: picking a seating shows its
-// start–end window (e.g. 19h–21h), and other services stop at the first seating.
-const SPECIAL_DATES: Record<
-  string,
-  {
-    times: string[];
-    seatingMinutes?: number;
-    noticeKey?: keyof typeof labels;
-    slotNotices?: Record<string, keyof typeof labels>;
-  }
-> = {
-  // Father's Day
-  "2026-06-21": { times: ["18:30", "19:00", "21:00"] },
-  "2026-08-20": {
-    times: ["18:00", "19:30", "21:00"],
-    noticeKey: "booking_notice_diners_only",
-  },
-  "2026-08-21": {
-    times: ["18:00", "19:30", "21:00"],
-    noticeKey: "booking_notice_diners_only",
-    slotNotices: {
-      "19:30": "booking_notice_inside_only_1930",
-      "21:00": "booking_notice_inside_only_2100",
-    },
-  },
-  "2026-08-22": {
-    times: ["18:00", "19:30", "21:00"],
-    noticeKey: "booking_notice_diners_only",
-    slotNotices: {
-      "19:30": "booking_notice_inside_only_1930",
-      "21:00": "booking_notice_inside_only_2100",
-    },
-  },
-  // Christmas Eve and New Year's Eve: three 2-hour seatings.
-  "2026-12-24": { times: ["17:00", "19:00", "21:00"], seatingMinutes: 120 },
-  // New Year's Eve: the interior is closed to bookings for the 21:00 seating.
-  "2026-12-31": {
-    times: ["17:00", "19:00", "21:00"],
-    seatingMinutes: 120,
-    slotNotices: { "21:00": "booking_notice_terrace_only_2100" },
-  },
-};
-
-// Evenings where only terrace seating can be booked for the Soir service.
-// Value is the labels.json key shown once a Soir slot is picked.
-const TERRACE_ONLY_EVENINGS: Record<string, keyof typeof labels> = {
-  // Saturday 5 December 2026
-  "2026-12-05": "booking_notice_terrace_only",
-};
-
-// Lunches where the interior is closed to bookings: only terrace seating can
-// be booked for the Déjeuner service. Value is the labels.json key shown once
-// a Déjeuner slot is picked.
-const TERRACE_ONLY_LUNCHES: Record<string, keyof typeof labels> = {
-  // Christmas Eve and Christmas Day 2026
-  "2026-12-24": "booking_notice_terrace_only_lunch",
-  "2026-12-25": "booking_notice_terrace_only_lunch",
-};
 
 // Deep link: `?date=YYYY-MM-DD` preselects the booking date, on the reservation
 // page (/reservation?date=2026-12-24) or with the modal (/?date=2026-12-24#reservation).
@@ -157,119 +81,52 @@ interface FormData {
   email: string;
 }
 
-// Mirror of Dishtributer's bookingConfig shape (see Dishtributer functions/src/types).
-interface TimeRange {
-  startTime: string; // "HH:MM"
-  endTime: string; // "HH:MM"
-}
-interface BookingService {
-  id: string;
-  name: string;
-  intervalMinutes: number;
-  default: TimeRange;
-  overrides?: Record<string, TimeRange | null>; // weekday -> range, or null = closed
-}
-
-interface Slot {
+// A time as the form shows it. It cannot be picked when Dishtributer says the
+// party cannot book it, or when it falls inside the site's own lead time.
+interface PickableSlot {
   time: string; // "HH:MM"
-  disabled: boolean; // within the lead-time window
+  disabled: boolean;
 }
 interface ServiceSlots {
   serviceId: string;
   serviceName: string;
-  slots: Slot[];
+  slots: PickableSlot[];
 }
 
-// getDay() index (0 = Sunday) -> Dishtributer weekday key.
-const WEEKDAYS = [
-  "sunday",
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-];
-
-const toMinutes = (t: string) => {
-  const [h, m] = t.split(":").map(Number);
-  return h * 60 + m;
-};
-const pad = (n: number) => String(n).padStart(2, "0");
-
-const isSoir = (service: { id: string; name: string }) =>
-  service.id === SOIR_SERVICE_ID ||
-  SOIR_SERVICE_NAMES.includes(service.name.trim().toLowerCase());
-
-const isDejeuner = (service: { id: string; name: string }) =>
-  service.id === DEJEUNER_SERVICE_ID ||
-  DEJEUNER_SERVICE_NAMES.includes(service.name.trim().toLowerCase());
-
-// "19:00" -> "19h" in French ("19h30" with minutes), unchanged elsewhere.
-const formatTime = (time: string, language: string) => {
-  if (language !== "fr") return time;
-  const [h, m] = time.split(":");
-
-  return `${Number(h)}h${m === "00" ? "" : m}`;
-};
-
-function buildServiceSlots(
-  service: BookingService,
-  dateStr: string,
-  now: Date,
-): ServiceSlots {
+// Groups Dishtributer's flat slot list by service, in the order received.
+function groupSlots(slots: Slot[], dateStr: string, now: Date): ServiceSlots[] {
   const [y, mo, d] = dateStr.split("-").map(Number);
-  const weekday = WEEKDAYS[new Date(y, mo - 1, d).getDay()];
-  const slots: Slot[] = [];
+  const groups: ServiceSlots[] = [];
 
-  const leadMinutes = getLeadMinutes(service.name);
-  const leadCutoff = now.getTime() + leadMinutes * 60 * 1000;
+  for (const slot of slots) {
+    const [h, m] = slot.time.split(":").map(Number);
+    const leadCutoff =
+      now.getTime() + getLeadMinutes(slot.service.name) * 60 * 1000;
+    const tooSoon = new Date(y, mo - 1, d, h, m).getTime() < leadCutoff;
+    let group = groups.find((g) => g.serviceId === slot.service.id);
 
-  // Special evenings replace Soir's configured window with a fixed seating
-  // list. Every other service (Brunch, Midi, ...) keeps its normal hours.
-  const special = SPECIAL_DATES[dateStr];
-  if (special && isSoir(service)) {
-    for (const time of special.times) {
-      const [sh, sm] = time.split(":").map(Number);
-      const slotDate = new Date(y, mo - 1, d, sh, sm);
-      if (slotDate.getTime() < now.getTime()) continue;
-      slots.push({
-        time,
-        disabled: slotDate.getTime() < leadCutoff,
-      });
+    if (!group) {
+      group = {
+        serviceId: slot.service.id,
+        serviceName: slot.service.name,
+        slots: [],
+      };
+      groups.push(group);
     }
-    return { serviceId: service.id, serviceName: service.name, slots };
+    group.slots.push({
+      time: slot.time,
+      disabled: !slot.available || tooSoon,
+    });
   }
 
-  // Per-weekday override wins; an explicit null means the venue is closed.
-  let range: TimeRange | null = service.default;
-  if (service.overrides && weekday in service.overrides) {
-    range = service.overrides[weekday];
-  }
-
-  if (range && service.intervalMinutes >= 1) {
-    const start = toMinutes(range.startTime);
-    // The last bookable slot is one service interval before endTime (e.g., 11:15 for 11:30 endTime with 15m interval).
-    let end = toMinutes(range.endTime) - service.intervalMinutes;
-
-    // On fixed-seating evenings no other service may run into the seatings.
-    if (special?.seatingMinutes) {
-      end = Math.min(end, toMinutes(special.times[0]) - 1);
-    }
-
-    for (let m = start; m <= end; m += service.intervalMinutes) {
-      const slotDate = new Date(y, mo - 1, d, Math.floor(m / 60), m % 60);
-      // Never show slots already in the past.
-      if (slotDate.getTime() < now.getTime()) continue;
-      slots.push({
-        time: `${pad(Math.floor(m / 60))}:${pad(m % 60)}`,
-        disabled: slotDate.getTime() < leadCutoff,
-      });
-    }
-  }
-
-  return { serviceId: service.id, serviceName: service.name, slots };
+  return groups;
 }
+
+const isWholeNumber = (value: string, min: number) => {
+  const n = Number(value);
+
+  return Number.isInteger(n) && n >= min;
+};
 
 const inputClass = {
   label: "text-gray-400 text-sm pb-0.5",
@@ -278,6 +135,41 @@ const inputClass = {
     "data-[hover=true]:border-padre-primary/40 data-[focus=true]:!border-padre-primary",
   input: "placeholder:text-neutral-500",
 };
+
+// Shown instead of the form when online booking cannot go through for a
+// reason the guest cannot fix: they are asked to call.
+function BookingUnavailableNotice() {
+  const { goodLabel } = useI18n();
+
+  return (
+    <div className="w-full max-w-md mx-auto py-8 flex flex-col items-center text-center gap-6">
+      <p className="text-padre-primary text-xs uppercase tracking-[0.2em] font-bold font-lato">
+        {goodLabel("booking_paused_eyebrow")}
+      </p>
+      <h2 className="text-3xl font-cormorant text-white leading-tight">
+        {goodLabel("booking_paused_title")}
+      </h2>
+      <div className="h-px w-16 bg-padre-primary" />
+      <p className="text-gray-400 font-lato leading-relaxed">
+        {goodLabel("booking_paused_text")}
+      </p>
+      <a
+        className="text-4xl font-cormorant text-white hover:text-padre-primary transition-colors"
+        href={RESERVATION_PHONE_HREF}
+      >
+        {RESERVATION_PHONE_DISPLAY}
+      </a>
+      <Button
+        as="a"
+        className="btn-ghost px-10 py-6 text-lg"
+        href={RESERVATION_PHONE_HREF}
+        variant="bordered"
+      >
+        {goodLabel("booking_paused_cta")}
+      </Button>
+    </div>
+  );
+}
 
 export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
   const { goodLabel, language, getLocalizedPath } = useI18n();
@@ -297,10 +189,16 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
     email: "",
   }));
 
-  const [services, setServices] = useState<BookingService[]>([]);
-  const [configLoaded, setConfigLoaded] = useState(false);
+  // null while the times for the chosen date and party are being asked for.
+  const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [slotsBusy, setSlotsBusy] = useState(false);
+  const [slotsReload, setSlotsReload] = useState(0);
+  const [unavailable, setUnavailable] = useState(false);
+  const [bookingStatus, setBookingStatus] = useState<BookingStatus>("pending");
   const [selectedTime, setSelectedTime] = useState("");
-  const [selectedServiceId, setSelectedServiceId] = useState("");
+  const [selectedService, setSelectedService] = useState<
+    Slot["service"] | null
+  >(null);
   const [phoneCountry, setPhoneCountry] = useState<string>(
     () => DEFAULT_COUNTRY_BY_LANGUAGE[language] ?? "FR",
   );
@@ -322,104 +220,74 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
   const today = new Date().toISOString().split("T")[0];
   const isLargeGroup = (Number(form.adultsCount) || 0) > LARGE_GROUP_THRESHOLD;
 
-  // Pull the venue's booking config (services / opening windows) once.
+  const partyValid =
+    isWholeNumber(form.adultsCount, 1) &&
+    isWholeNumber(form.childrenCount || "0", 0);
+
+  // Ask Dishtributer for the times this party can book on the chosen date,
+  // again whenever the date or the party changes, or a booking was refused.
   useEffect(() => {
-    fetch(CONFIG_URL, { headers: dishtributerHeaders })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        const list = data?.bookingConfig?.services;
-        if (Array.isArray(list)) setServices(list);
-      })
-      .catch(() => {
-        /* non-fatal: time picker simply won't show */
-      })
-      .finally(() => setConfigLoaded(true));
-  }, []);
+    setSlots(null);
+    setSlotsBusy(false);
+    if (!form.date || !partyValid) return;
 
-  // Recompute available slots whenever the chosen date (or config) changes.
-  const serviceSlots = useMemo(() => {
-    if (!form.date || CLOSED_DATES[form.date] || services.length === 0)
-      return [];
-    const now = new Date();
-    return services
-      .map((s) => buildServiceSlots(s, form.date, now))
-      .filter((g) => g.slots.length > 0);
-  }, [form.date, services]);
+    const controller = new AbortController();
+    let retry: number | undefined;
+    // A short wait so typing a party size does not ask once per keystroke.
+    const timer = window.setTimeout(() => {
+      getSlots(
+        form.date,
+        Number(form.adultsCount),
+        Number(form.childrenCount) || 0,
+        controller.signal,
+      )
+        .then(setSlots)
+        .catch((err) => {
+          if (controller.signal.aborted) return;
+          if (err instanceof DishtributerError && err.code === "rate_limited") {
+            setSlotsBusy(true);
+            retry = window.setTimeout(() => setSlotsReload((n) => n + 1), 5000);
+          } else {
+            setUnavailable(true);
+          }
+        });
+    }, 300);
 
-  const hasConfiguredServices = services.length > 0;
-  const hasAnySlots = serviceSlots.length > 0;
-  const closedDate = form.date ? CLOSED_DATES[form.date] : undefined;
-  const isClosedDate = Boolean(closedDate);
-  const closedNoticeKey: keyof typeof labels | undefined = closedDate
-    ? (closedDate.noticeKey ?? "booking_notice_closed")
-    : undefined;
-  const specialNoticeKey = form.date
-    ? SPECIAL_DATES[form.date]?.noticeKey
-    : undefined;
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+      window.clearTimeout(retry);
+    };
+  }, [form.date, form.adultsCount, form.childrenCount, partyValid, slotsReload]);
+
+  const serviceSlots = useMemo(
+    () => (slots && form.date ? groupSlots(slots, form.date, new Date()) : []),
+    [slots, form.date],
+  );
+  const hasBookableSlot = serviceSlots.some((g) =>
+    g.slots.some((s) => !s.disabled),
+  );
+
+  // A time picked for one party may not be open to another: drop it when the
+  // fresh list no longer offers it.
+  useEffect(() => {
+    if (!slots || !selectedTime) return;
+    const stillPickable = serviceSlots.some(
+      (g) =>
+        g.serviceId === selectedService?.id &&
+        g.slots.some((s) => s.time === selectedTime && !s.disabled),
+    );
+
+    if (!stillPickable) {
+      setSelectedTime("");
+      setSelectedService(null);
+    }
+  }, [slots, serviceSlots, selectedTime, selectedService]);
+
   // Christmas / New Year dates come with their own festive menu.
   const festiveEvent = form.date
     ? getFestiveEventForDate(form.date)
     : undefined;
-  const specialSlotNoticeKey =
-    form.date && selectedTime
-      ? SPECIAL_DATES[form.date]?.slotNotices?.[selectedTime]
-      : undefined;
-
-  const isInsideOnly = Boolean(
-    specialSlotNoticeKey && specialSlotNoticeKey.includes("inside_only"),
-  );
-
-  const selectedService = services.find((s) => s.id === selectedServiceId);
-  const terraceOnlyNoticeKey =
-    form.date && selectedService
-      ? isSoir(selectedService)
-        ? (TERRACE_ONLY_EVENINGS[form.date] ??
-          (specialSlotNoticeKey?.includes("terrace_only")
-            ? specialSlotNoticeKey
-            : undefined))
-        : isDejeuner(selectedService)
-          ? TERRACE_ONLY_LUNCHES[form.date]
-          : undefined
-      : undefined;
-  const isTerraceOnly = Boolean(terraceOnlyNoticeKey);
-
-  // Fixed-length seating (e.g. 19:00 -> 21:00) for the picked evening slot.
-  const seatingMinutes =
-    selectedTime && selectedService && isSoir(selectedService)
-      ? SPECIAL_DATES[form.date]?.seatingMinutes
-      : undefined;
-  const seatingWindow = seatingMinutes
-    ? (() => {
-        const endMinutes = (toMinutes(selectedTime) + seatingMinutes) % 1440;
-
-        return {
-          start: formatTime(selectedTime, language),
-          end: formatTime(
-            `${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}`,
-            language,
-          ),
-        };
-      })()
-    : undefined;
-  const slotNotice = seatingWindow
-    ? goodLabel("booking_notice_seating_window")
-        .replace("{start}", seatingWindow.start)
-        .replace("{end}", seatingWindow.end)
-    : specialSlotNoticeKey
-      ? goodLabel(specialSlotNoticeKey)
-      : undefined;
-
-  useEffect(() => {
-    if (isInsideOnly && form.seatingPreference === "terrasse") {
-      setForm((prev) => ({ ...prev, seatingPreference: "interieur" }));
-    }
-  }, [isInsideOnly, form.seatingPreference]);
-
-  useEffect(() => {
-    if (isTerraceOnly && form.seatingPreference !== "terrasse") {
-      setForm((prev) => ({ ...prev, seatingPreference: "terrasse" }));
-    }
-  }, [isTerraceOnly, form.seatingPreference]);
 
   const setField =
     (field: keyof FormData) =>
@@ -430,7 +298,7 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
       // Changing the date invalidates any previously picked slot.
       if (field === "date") {
         setSelectedTime("");
-        setSelectedServiceId("");
+        setSelectedService(null);
       }
     };
 
@@ -455,23 +323,19 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
     setError(null);
   };
 
-  const selectSlot = (serviceId: string, time: string) => {
-    setSelectedServiceId(serviceId);
+  const selectSlot = (service: Slot["service"], time: string) => {
+    setSelectedService(service);
     setSelectedTime(time);
     setError(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isClosedDate) {
-      setError(goodLabel("booking_error_closed_date"));
-      return;
-    }
     if (isSubmittingRef.current || submitting) return;
     if (
       !form.name.trim() ||
       !form.date ||
-      !form.adultsCount ||
+      !partyValid ||
       !form.phone.trim() ||
       !form.email.trim()
     ) {
@@ -489,13 +353,9 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
       setError(goodLabel("booking_error_phone"));
       return;
     }
-    // A time is required only when slots are actually offered for the date.
-    if (hasAnySlots && !selectedTime) {
-      setError(goodLabel("booking_error_required"));
-      return;
-    }
-    if (terraceOnlyNoticeKey && form.seatingPreference !== "terrasse") {
-      setError(goodLabel(terraceOnlyNoticeKey));
+    // Dishtributer takes no booking without one of its times.
+    if (!selectedTime) {
+      setError(goodLabel("booking_error_time"));
       return;
     }
     if (isLargeGroup) {
@@ -505,7 +365,7 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
     }
   };
 
-  const submit = async (enablePreOrder: boolean) => {
+  const submit = async (preOrder: boolean) => {
     if (isSubmittingRef.current) return;
     isSubmittingRef.current = true;
     setSubmitting(true);
@@ -532,37 +392,47 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
     }
 
     try {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: dishtributerHeaders,
-        body: JSON.stringify({
-          guestName: form.name.trim(),
-          bookingDate: form.date,
-          adultsCount: adults,
-          childrenCount: children,
-          notes: combinedNotes,
-          phone: formattedPhone,
-          email: form.email.trim(),
-          ...(selectedTime && { bookingTime: selectedTime }),
-          ...(selectedServiceId && { serviceId: selectedServiceId }),
-          enablePreOrder,
-        }),
+      const booking = await createBooking({
+        date: form.date,
+        time: selectedTime,
+        ...(selectedService && { service: selectedService.id }),
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: formattedPhone,
+        adults,
+        children,
+        ...(combinedNotes && { notes: combinedNotes }),
+        preOrder,
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || goodLabel("booking_error_generic"));
-      }
+
+      setBookingStatus(booking.status);
       trackBookingConversion({
         guests: adults + children,
         bookingDate: form.date,
         serviceName: selectedService?.name,
-        preOrder: enablePreOrder,
+        preOrder,
       });
       setStep("success");
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : goodLabel("booking_error_generic"),
-      );
+      const code = err instanceof DishtributerError ? err.code : "network";
+
+      if (code === "slot_unavailable") {
+        // Taken or passed since the times were shown: ask again, pick another.
+        setSelectedTime("");
+        setSelectedService(null);
+        setSlotsReload((n) => n + 1);
+        setError(goodLabel("booking_error_slot_taken"));
+        setStep("form");
+      } else if (code === "invalid") {
+        setError(goodLabel("booking_error_check_details"));
+        setStep("form");
+      } else if (code === "rate_limited") {
+        setError(goodLabel("booking_error_rate_limited"));
+      } else {
+        // Nothing the guest can fix (unreachable, refused key or origin,
+        // lapsed plan): ask them to call.
+        setUnavailable(true);
+      }
     } finally {
       isSubmittingRef.current = false;
       setSubmitting(false);
@@ -577,6 +447,8 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
         year: "numeric",
       })
     : "";
+
+  if (unavailable) return <BookingUnavailableNotice />;
 
   return (
     <div className="w-full max-w-md mx-auto py-4">
@@ -643,53 +515,7 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
               </div>
             </div>
 
-            {closedNoticeKey && (
-              <div className="flex gap-3 items-start bg-padre-primary/10 border border-padre-primary/30 rounded-sm p-3">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="w-5 h-5 shrink-0 text-padre-primary mt-px"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"
-                  />
-                </svg>
-                <p className="font-lato text-sm text-padre-primary leading-relaxed">
-                  {goodLabel(closedNoticeKey)}
-                </p>
-              </div>
-            )}
-
-            {specialNoticeKey && (
-              <div className="flex gap-3 items-start bg-padre-primary/10 border border-padre-primary/30 rounded-sm p-3">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="w-5 h-5 shrink-0 text-padre-primary mt-px"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"
-                  />
-                </svg>
-                <p className="font-lato text-sm text-padre-primary leading-relaxed">
-                  {goodLabel(specialNoticeKey)}
-                </p>
-              </div>
-            )}
-
-            {festiveEvent && !isClosedDate && (
+            {festiveEvent && (
               <motion.div
                 key={festiveEvent.id}
                 animate={{ opacity: 1, y: 0 }}
@@ -755,96 +581,76 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
               </motion.div>
             )}
 
-            {/* Time slots, driven by the venue's bookingConfig */}
-            {hasConfiguredServices && !isClosedDate && (
-              <div className="flex flex-col gap-3">
-                <p className="text-gray-400 text-sm">
-                  {goodLabel("booking_time_label")}
+            {/* Time slots, as Dishtributer offers them to this party */}
+            <div className="flex flex-col gap-3">
+              <p className="text-gray-400 text-sm">
+                {goodLabel("booking_time_label")}
+              </p>
+
+              {!form.date || !partyValid ? (
+                <p className="text-neutral-500 text-sm font-lato italic">
+                  {goodLabel("booking_time_hint")}
                 </p>
+              ) : slotsBusy ? (
+                <p className="text-neutral-500 text-sm font-lato italic">
+                  {goodLabel("booking_error_rate_limited")}
+                </p>
+              ) : slots === null ? (
+                <p className="text-neutral-500 text-sm font-lato italic">
+                  {goodLabel("booking_time_loading")}
+                </p>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {serviceSlots.map((group) => (
+                    <div key={group.serviceId} className="flex flex-col gap-2">
+                      <p className="text-padre-primary text-[11px] uppercase tracking-[0.15em] font-bold font-lato">
+                        {group.serviceName}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {group.slots.map((slot) => {
+                          const isSelected =
+                            selectedService?.id === group.serviceId &&
+                            selectedTime === slot.time;
 
-                {!form.date ? (
-                  <p className="text-neutral-500 text-sm font-lato italic">
-                    {goodLabel("booking_time_hint")}
-                  </p>
-                ) : !configLoaded ? (
-                  <p className="text-neutral-500 text-sm font-lato italic">
-                    {goodLabel("booking_time_loading")}
-                  </p>
-                ) : !hasAnySlots ? (
-                  <p className="text-neutral-500 text-sm font-lato italic">
-                    {goodLabel("booking_time_none")}
-                  </p>
-                ) : (
-                  <div className="flex flex-col gap-4">
-                    {serviceSlots.map((group) => (
-                      <div
-                        key={group.serviceId}
-                        className="flex flex-col gap-2"
-                      >
-                        <p className="text-padre-primary text-[11px] uppercase tracking-[0.15em] font-bold font-lato">
-                          {group.serviceName}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {group.slots.map((slot) => {
-                            const isSelected =
-                              selectedServiceId === group.serviceId &&
-                              selectedTime === slot.time;
-                            return (
-                              <button
-                                key={`${group.serviceId}-${slot.time}`}
-                                type="button"
-                                disabled={slot.disabled}
-                                onClick={() =>
-                                  selectSlot(group.serviceId, slot.time)
-                                }
-                                className={`px-3 py-1.5 text-sm font-lato rounded-sm border transition-colors ${
-                                  slot.disabled
-                                    ? "bg-transparent text-neutral-600 border-white/5 line-through cursor-not-allowed"
-                                    : isSelected
-                                      ? "bg-[#c59d5f] text-black border-[#c59d5f] font-bold"
-                                      : "bg-[#262626] text-white border-white/10 hover:border-padre-primary/50"
-                                }`}
-                              >
-                                {slot.time}
-                              </button>
-                            );
-                          })}
-                        </div>
+                          return (
+                            <button
+                              key={`${group.serviceId}-${slot.time}`}
+                              className={`px-3 py-1.5 text-sm font-lato rounded-sm border transition-colors ${
+                                slot.disabled
+                                  ? "bg-transparent text-neutral-600 border-white/5 line-through cursor-not-allowed"
+                                  : isSelected
+                                    ? "bg-[#c59d5f] text-black border-[#c59d5f] font-bold"
+                                    : "bg-[#262626] text-white border-white/10 hover:border-padre-primary/50"
+                              }`}
+                              disabled={slot.disabled}
+                              type="button"
+                              onClick={() =>
+                                selectSlot(
+                                  {
+                                    id: group.serviceId,
+                                    name: group.serviceName,
+                                  },
+                                  slot.time,
+                                )
+                              }
+                            >
+                              {slot.time}
+                            </button>
+                          );
+                        })}
                       </div>
-                    ))}
+                    </div>
+                  ))}
 
-                    {slotNotice && (
-                      <motion.div
-                        key={slotNotice}
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -6 }}
-                        className="flex gap-3 items-start bg-padre-primary/10 border border-padre-primary/30 rounded-sm p-3 mt-1"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="w-5 h-5 shrink-0 text-padre-primary mt-px"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth={1.5}
-                          aria-hidden="true"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12v-.008z"
-                          />
-                        </svg>
-                        <p className="font-lato text-sm text-padre-primary leading-relaxed">
-                          {slotNotice}
-                        </p>
-                      </motion.div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+                  {/* Not served that day, closed, or nothing left for the party */}
+                  {!hasBookableSlot && (
+                    <p className="text-neutral-500 text-sm font-lato italic">
+                      {goodLabel("booking_time_none")}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
 
             {/* Seating preference (Intérieur / Terrasse) */}
             <div className="flex flex-col gap-2">
@@ -852,7 +658,7 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
                 <p className="text-gray-400 text-sm font-lato">
                   {goodLabel("booking_seating_label")}
                 </p>
-                {form.seatingPreference && !isInsideOnly && !isTerraceOnly && (
+                {form.seatingPreference && (
                   <button
                     type="button"
                     onClick={() =>
@@ -868,7 +674,6 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  disabled={isTerraceOnly}
                   onClick={() =>
                     setForm((prev) => ({
                       ...prev,
@@ -879,11 +684,9 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
                     }))
                   }
                   className={`flex items-center justify-center gap-2.5 py-3 px-4 rounded-sm border font-lato text-sm transition-all duration-200 ${
-                    isTerraceOnly
-                      ? "bg-transparent text-neutral-600 border-white/5 line-through cursor-not-allowed opacity-50"
-                      : form.seatingPreference === "interieur"
-                        ? "bg-[#c59d5f] text-black border-[#c59d5f] font-bold shadow-md shadow-[#c59d5f]/10 cursor-pointer"
-                        : "bg-[#262626] text-white border-white/10 hover:border-padre-primary/50 hover:bg-[#2b2b2b] cursor-pointer"
+                    form.seatingPreference === "interieur"
+                      ? "bg-[#c59d5f] text-black border-[#c59d5f] font-bold shadow-md shadow-[#c59d5f]/10 cursor-pointer"
+                      : "bg-[#262626] text-white border-white/10 hover:border-padre-primary/50 hover:bg-[#2b2b2b] cursor-pointer"
                   }`}
                 >
                   <svg
@@ -907,22 +710,17 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
 
                 <button
                   type="button"
-                  disabled={isInsideOnly}
                   onClick={() =>
                     setForm((prev) => ({
                       ...prev,
                       seatingPreference:
-                        prev.seatingPreference === "terrasse" && !isTerraceOnly
-                          ? ""
-                          : "terrasse",
+                        prev.seatingPreference === "terrasse" ? "" : "terrasse",
                     }))
                   }
                   className={`flex items-center justify-center gap-2.5 py-3 px-4 rounded-sm border font-lato text-sm transition-all duration-200 ${
-                    isInsideOnly
-                      ? "bg-transparent text-neutral-600 border-white/5 line-through cursor-not-allowed opacity-50"
-                      : form.seatingPreference === "terrasse"
-                        ? "bg-[#c59d5f] text-black border-[#c59d5f] font-bold shadow-md shadow-[#c59d5f]/10 cursor-pointer"
-                        : "bg-[#262626] text-white border-white/10 hover:border-padre-primary/50 hover:bg-[#2b2b2b] cursor-pointer"
+                    form.seatingPreference === "terrasse"
+                      ? "bg-[#c59d5f] text-black border-[#c59d5f] font-bold shadow-md shadow-[#c59d5f]/10 cursor-pointer"
+                      : "bg-[#262626] text-white border-white/10 hover:border-padre-primary/50 hover:bg-[#2b2b2b] cursor-pointer"
                   }`}
                 >
                   <svg
@@ -945,15 +743,9 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
                 </button>
               </div>
 
-              {terraceOnlyNoticeKey ? (
-                <p className="font-lato text-sm text-padre-primary leading-relaxed pt-0.5">
-                  {goodLabel(terraceOnlyNoticeKey)}
-                </p>
-              ) : (
-                <p className="text-neutral-500 text-xs font-lato italic leading-relaxed pt-0.5">
-                  {goodLabel("booking_seating_hint")}
-                </p>
-              )}
+              <p className="text-neutral-500 text-xs font-lato italic leading-relaxed pt-0.5">
+                {goodLabel("booking_seating_hint")}
+              </p>
             </div>
 
             <Input
@@ -1057,7 +849,7 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
               type="submit"
               className="mt-1 h-12 bg-[#c59d5f] text-black font-bold uppercase tracking-[0.2em] text-sm rounded-sm hover:bg-white transition-colors"
               isLoading={submitting}
-              isDisabled={submitting || isClosedDate}
+              isDisabled={submitting}
             >
               {submitting
                 ? goodLabel("booking_loading")
@@ -1161,10 +953,18 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
 
             <div className="flex flex-col gap-3">
               <h3 className="font-cormorant text-4xl text-white">
-                {goodLabel("booking_success_title")}
+                {goodLabel(
+                  bookingStatus === "confirmed"
+                    ? "booking_confirmed_title"
+                    : "booking_success_title",
+                )}
               </h3>
               <p className="font-lato text-gray-400 text-base leading-relaxed max-w-xs mx-auto">
-                {goodLabel("booking_success_message")}
+                {goodLabel(
+                  bookingStatus === "confirmed"
+                    ? "booking_confirmed_message"
+                    : "booking_success_message",
+                )}
               </p>
             </div>
 
@@ -1183,17 +983,11 @@ export function BookingForm({ initialDate }: { initialDate?: string } = {}) {
                   label: goodLabel("booking_date_label"),
                   value: formattedDate,
                 },
-                ...(selectedTime
-                  ? [
-                      {
-                        key: "time",
-                        label: goodLabel("booking_time_label"),
-                        value: seatingWindow
-                          ? `${seatingWindow.start} – ${seatingWindow.end}`
-                          : selectedTime,
-                      },
-                    ]
-                  : []),
+                {
+                  key: "time",
+                  label: goodLabel("booking_time_label"),
+                  value: selectedTime,
+                },
                 {
                   key: "adults",
                   label: goodLabel("booking_adults_label"),

@@ -158,5 +158,22 @@ export default defineConfig({
   },
   server: {
     allowedHosts: true,
+    // Local testing against Dishtributer's staging, used only when the dev
+    // server is started with VITE_DISHTRIBUTER_API_BASE=/dishtributer-staging.
+    // The API accepts a browser only from the live site's origin, so the dev
+    // server makes the call itself and names no origin.
+    proxy: {
+      "/dishtributer-staging": {
+        target: "https://dash-staging.dishtributer.com",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/dishtributer-staging/, "/api/v1"),
+        configure: (proxy) => {
+          proxy.on("proxyReq", (proxyReq) => {
+            proxyReq.removeHeader("origin");
+            proxyReq.removeHeader("referer");
+          });
+        },
+      },
+    },
   },
 });
