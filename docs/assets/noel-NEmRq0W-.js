@@ -1,0 +1,1 @@
+import{j as e,n as o}from"./index-BOwnEE4O.js";import{F as t}from"./FestiveMenuPage-BOs_Casr.js";import"./default-BkZax27o.js";import"./Logo-BfmA1LsO.js";import"./SEO-Dwh2gI3n.js";const p=()=>e.jsx(t,{event:o});export{p as NoelPage};
